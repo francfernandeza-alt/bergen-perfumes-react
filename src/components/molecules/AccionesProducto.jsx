@@ -1,3 +1,4 @@
+
 import Boton from "../atoms/Boton";
 import "../../styles/molecules/AccionesProducto.css";
 
@@ -15,12 +16,14 @@ function AccionesProducto({
                 className="accion-detalle"
             />
 
-            <Boton
-                texto="Agregar al carro"
-                variante="marca"
-                onClick={onAgregar}
-                className="accion-agregar"
-            />
+            {typeof onAgregar === "function" && (
+                <Boton
+                    texto="Agregar al carro"
+                    variante="marca"
+                    onClick={onAgregar}
+                    className="accion-agregar"
+                />
+            )}
 
         </div>
     );

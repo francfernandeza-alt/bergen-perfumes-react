@@ -55,7 +55,11 @@ function TarjetaProducto({ producto, onDetalle, onAgregar }) {
 
                 <AccionesProducto
                     onDetalle={() => onDetalle?.(producto.id)}
-                    onAgregar={() => onAgregar?.(producto)}
+                    onAgregar={
+                        typeof onAgregar === "function"
+                            ? () => onAgregar(producto)
+                            : undefined
+                    }
                 />
 
             </div>

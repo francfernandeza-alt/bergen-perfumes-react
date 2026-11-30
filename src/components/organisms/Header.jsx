@@ -17,7 +17,13 @@ import "../../styles/organisms/Header.css";
 function Header() {
     const navigate = useNavigate();
 
-    const { usuario, cargando, salir } = useAuth();
+    const {
+        usuario,
+        cargando,
+        salir,
+        esAdmin,
+        esCliente
+    } = useAuth();
 
     const [menuAbierto, setMenuAbierto] = useState(false);
     const [cuentaAbierta, setCuentaAbierta] = useState(false);
@@ -152,7 +158,7 @@ function Header() {
                                         {usuario.correo}
                                     </span>
 
-                                    {usuario.rol === "ADMIN" && (
+                                    {esAdmin && (
                                         <button
                                             type="button"
                                             className="header-cuenta-opcion"
@@ -162,6 +168,19 @@ function Header() {
                                             }}
                                         >
                                             Panel administrativo
+                                        </button>
+                                    )}
+
+                                    {esCliente && (
+                                        <button
+                                            type="button"
+                                            className="header-cuenta-opcion"
+                                            onClick={() => {
+                                                setCuentaAbierta(false);
+                                                navigate("/mis-pedidos");
+                                            }}
+                                        >
+                                            Mis pedidos
                                         </button>
                                     )}
 
@@ -190,11 +209,13 @@ function Header() {
                         </div>
                     )}
 
-                    <EnlaceIcono
-                        texto="Carrito"
-                        icono="cart3"
-                        href="/carrito"
-                    />
+                    {!cargando && (usuario === null || esCliente) && (
+                        <EnlaceIcono
+                            texto="Carrito"
+                            icono="cart3"
+                            href="/carrito"
+                        />
+                    )}
                 </div>
 
                 <Boton

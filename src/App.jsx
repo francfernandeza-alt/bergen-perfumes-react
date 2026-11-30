@@ -2,6 +2,7 @@
 import { Routes, Route, Navigate } from "react-router-dom";
 
 import LayoutPrincipal from "./components/templates/LayoutPrincipal";
+import LayoutAdmin from "./components/templates/LayoutAdmin";
 
 import Inicio from "./pages/publicas/Inicio";
 import Catalogo from "./pages/publicas/Catalogo";
@@ -11,65 +12,103 @@ import Registro from "./pages/publicas/Registro";
 
 import Carrito from "./pages/clientes/Carrito";
 import Envio from "./pages/clientes/Envio";
+import MisPedidos from "./pages/clientes/MisPedidos";
+import DetallePedidoCliente from "./pages/clientes/DetallePedidoCliente";
 
-import LayoutAdmin from "./components/templates/LayoutAdmin";
 import Dashboard from "./pages/admin/Dashboard";
 import ProductosAdmin from "./pages/admin/ProductosAdmin";
 import FormularioProductoAdmin from "./pages/admin/FormularioProductoAdmin";
+import PedidosAdmin from "./pages/admin/PedidosAdmin";
+import DetallePedidoAdmin from "./pages/admin/DetallePedidoAdmin";
+
+import ProductosVendedor from "./pages/vendedor/ProductosVendedor";
+import DetalleProductoVendedor from "./pages/vendedor/DetalleProductoVendedor";
 
 import RutaAdmin from "./routes/RutaAdmin";
 import RutaCliente from "./routes/RutaCliente";
+import RutaProtegida from "./routes/RutaProtegida";
 
 function App() {
     return (
         <Routes>
 
-            <Route element={<LayoutPrincipal />}>
+            {/* TIENDA: INVITADOS, CLIENTES Y ADMIN */}
 
-                <Route
-                    path="/"
-                    element={<Inicio />}
+            <Route element={
+                <RutaProtegida
+                    rolesPermitidos={["CLIENTE", "ADMIN"]}
+                    permitirInvitado={true}
                 />
+            }>
 
-                <Route
-                    path="/catalogo"
-                    element={<Catalogo />}
-                />
-
-                <Route
-                    path="/producto/:id"
-                    element={<DetalleProducto />}
-                />
-
-                <Route
-                    path="/login"
-                    element={<Login />}
-                />
-
-                <Route
-                    path="/registro"
-                    element={<Registro />}
-                />
-
-                {/* Carrito público: invitados y clientes */}
-                <Route
-                    path="/carrito"
-                    element={<Carrito />}
-                />
-
-                {/* Checkout exclusivo para clientes */}
-                <Route element={<RutaCliente />}>
+                <Route element={<LayoutPrincipal />}>
 
                     <Route
-                        path="/envio"
-                        element={<Envio />}
+                        path="/"
+                        element={<Inicio />}
                     />
+
+                    <Route
+                        path="/catalogo"
+                        element={<Catalogo />}
+                    />
+
+                    <Route
+                        path="/producto/:id"
+                        element={<DetalleProducto />}
+                    />
+
+                    <Route
+                        path="/login"
+                        element={<Login />}
+                    />
+
+                    <Route
+                        path="/registro"
+                        element={<Registro />}
+                    />
+
+                    {/* Carrito para invitados y clientes */}
+
+                    <Route element={
+                        <RutaProtegida
+                            rolesPermitidos={["CLIENTE"]}
+                            permitirInvitado={true}
+                        />
+                    }>
+                        <Route
+                            path="/carrito"
+                            element={<Carrito />}
+                        />
+                    </Route>
+
+                    {/* Funcionalidades exclusivas del cliente */}
+
+                    <Route element={<RutaCliente />}>
+
+                        <Route
+                            path="/envio"
+                            element={<Envio />}
+                        />
+
+                        <Route
+                            path="/mis-pedidos"
+                            element={<MisPedidos />}
+                        />
+
+                        <Route
+                            path="/mis-pedidos/:idPedido"
+                            element={<DetallePedidoCliente />}
+                        />
+
+                    </Route>
 
                 </Route>
 
             </Route>
 
-            {/* Administración exclusiva para ADMIN */}
+            {/* PANEL ADMINISTRATIVO */}
+
             <Route element={<RutaAdmin />}>
 
                 <Route path="/admin" element={<LayoutAdmin />}>
@@ -94,9 +133,62 @@ function App() {
                         element={<FormularioProductoAdmin />}
                     />
 
+                    <Route
+                        path="pedidos"
+                        element={<PedidosAdmin />}
+                    />
+
+                    <Route
+                        path="pedidos/:idPedido"
+                        element={<DetallePedidoAdmin />}
+                    />
+
                 </Route>
 
             </Route>
+
+            {/* PANEL DEL VENDEDOR */}
+
+            <Route element={
+                <RutaProtegida
+                    rolesPermitidos={["VENDEDOR"]}
+                />
+            }>
+
+                <Route path="/vendedor" element={<LayoutAdmin />}>
+
+                    <Route
+                        index
+                        element={
+                            <Navigate to="productos" replace />
+                        }
+                    />
+
+                    <Route
+                        path="productos"
+                        element={<ProductosVendedor />}
+                    />
+
+                    <Route
+                        path="productos/:id"
+                        element={<DetalleProductoVendedor />}
+                    />
+
+                    <Route
+                        path="pedidos"
+                        element={<PedidosAdmin />}
+                    />
+
+                    <Route
+                        path="pedidos/:idPedido"
+                        element={<DetallePedidoAdmin />}
+                    />
+
+                </Route>
+
+            </Route>
+
+            {/* RUTAS INEXISTENTES */}
 
             <Route
                 path="*"

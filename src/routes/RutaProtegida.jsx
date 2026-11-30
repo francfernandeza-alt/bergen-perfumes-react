@@ -46,6 +46,7 @@ function RutaProtegida({
         );
     }
 
+    // Comprobar permisos del usuario autenticado
     if (!tieneRol(...rolesPermitidos)) {
         return (
             <Navigate
@@ -55,6 +56,8 @@ function RutaProtegida({
         );
     }
 
+    // Permitir acceso al usuario autorizado
+    return <Outlet />;
 }
 
 export default RutaProtegida;

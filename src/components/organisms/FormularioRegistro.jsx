@@ -240,7 +240,7 @@ function FormularioRegistro({ onRegistrar }) {
 
                 <Enlace
                     texto="Inicia sesión"
-                    href="/login"
+                    to="/login"
                 />
 
             </div>

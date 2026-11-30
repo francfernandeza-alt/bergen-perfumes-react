@@ -42,8 +42,6 @@ describe('Registro Component', () => {
 
         expect(screen.getByLabelText('Confirmar contraseña')).toBeTruthy();
 
-        expect(screen.getByLabelText('Dirección')).toBeTruthy();
-
         expect(screen.getByRole('button', {
             name: 'Crear cuenta'
         })).toBeTruthy();

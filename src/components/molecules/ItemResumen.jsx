@@ -1,4 +1,7 @@
+
 import Texto from "../atoms/Texto";
+import { formatearPrecio } from "../../scripts/formato/moneda";
+
 import "../../styles/molecules/ItemResumen.css";
 
 function ItemResumen({
@@ -20,7 +23,7 @@ function ItemResumen({
 
                 <Texto
                     etiqueta="span"
-                    contenido={`Precio unitario: $${precio.toLocaleString("es-CL")}`}
+                    contenido={`Precio unitario: ${formatearPrecio(precio)}`}
                     className="item-resumen-precio"
                 />
             </div>
@@ -33,7 +36,7 @@ function ItemResumen({
 
             <Texto
                 etiqueta="span"
-                contenido={`$${subtotal.toLocaleString("es-CL")}`}
+                contenido={formatearPrecio(subtotal)}
                 className="item-resumen-subtotal"
             />
 

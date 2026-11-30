@@ -12,6 +12,7 @@ import ControlCantidad from "../../components/molecules/ControlCantidad";
 
 import { obtenerProductoPorIdAPI } from "../../services/productoService";
 import { useCarrito } from "../../context/CarritoContext.jsx";
+import { usePermisoCarrito } from "../../hooks/usePermisoCarrito.js";
 
 import "../../styles/pages/DetalleProducto.css";
 
@@ -26,6 +27,7 @@ function DetalleProducto() {
     const [agregando, setAgregando] = useState(false);
 
     const { agregarAlCarrito } = useCarrito();
+    const puedeAgregarAlCarrito = usePermisoCarrito();
 
     // Obtener producto desde Spring Boot
     useEffect(() => {
@@ -82,7 +84,12 @@ function DetalleProducto() {
 
     const manejarAgregarAlCarrito = async () => {
 
-        if (!producto || producto.stock <= 0 || agregando) {
+        if (
+            !puedeAgregarAlCarrito ||
+            !producto ||
+            producto.stock <= 0 ||
+            agregando
+        ) {
             return;
         }
 
@@ -252,44 +259,47 @@ function DetalleProducto() {
                             className="detalle-stock"
                         />
 
-                        <div className="detalle-compra">
+                        {puedeAgregarAlCarrito && (
+                            <div className="detalle-compra">
 
-                            <Texto
-                                etiqueta="h2"
-                                contenido="Cantidad"
-                                className="detalle-subtitulo"
-                            />
-
-                            <div className="detalle-acciones">
-
-                                <ControlCantidad
-                                    cantidad={cantidad}
-                                    onAumentar={aumentarCantidad}
-                                    onDisminuir={disminuirCantidad}
+                                <Texto
+                                    etiqueta="h2"
+                                    contenido="Cantidad"
+                                    className="detalle-subtitulo"
                                 />
 
-                                <Boton
-                                    texto={
-                                        <>
-                                            <Icono nombre="cart-plus" />
-                                            <span>
-                                                {agregando
-                                                    ? "Agregando..."
-                                                    : "Agregar al carrito"}
-                                            </span>
-                                        </>
-                                    }
-                                    variante="marca"
-                                    onClick={manejarAgregarAlCarrito}
-                                    deshabilitado={
-                                        producto.stock <= 0 || agregando
-                                    }
-                                    className="detalle-boton-carrito"
-                                />
+                                <div className="detalle-acciones">
+
+                                    <ControlCantidad
+                                        cantidad={cantidad}
+                                        onAumentar={aumentarCantidad}
+                                        onDisminuir={disminuirCantidad}
+                                    />
+
+                                    <Boton
+                                        texto={
+                                            <>
+                                                <Icono nombre="cart-plus" />
+                                                <span>
+                                                    {agregando
+                                                        ? "Agregando..."
+                                                        : "Agregar al carrito"}
+                                                </span>
+                                            </>
+                                        }
+                                        variante="marca"
+                                        onClick={manejarAgregarAlCarrito}
+                                        deshabilitado={
+                                            producto.stock <= 0 || agregando
+                                        }
+                                        className="detalle-boton-carrito"
+                                    />
+
+                                </div>
 
                             </div>
+                        )}
 
-                        </div>
 
                     </div>
 
@@ -300,5 +310,4 @@ function DetalleProducto() {
         </div>
     );
 }
-
 export default DetalleProducto;

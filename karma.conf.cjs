@@ -1,3 +1,5 @@
+const webpack = require("webpack");
+
 module.exports = function (config) {
     config.set({
         frameworks: ['jasmine'],
@@ -14,6 +16,13 @@ module.exports = function (config) {
 
         webpack: {
             mode: 'development',
+
+            plugins: [
+                new webpack.DefinePlugin({
+                    'import.meta.env.VITE_API_URL':
+                        JSON.stringify('/api/v2'),
+                }),
+            ],
 
             module: {
                 rules: [

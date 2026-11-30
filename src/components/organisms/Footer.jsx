@@ -41,22 +41,22 @@ function Footer() {
                             
                             <Enlace
                                 texto="Hombre"
-                                href="/catalogo?categoria=Masculino"
+                                to="/catalogo?categoria=Masculino"
                             />
 
                             <Enlace
                                 texto="Mujer"
-                                href="/catalogo?categoria=Femenino"
+                                to="/catalogo?categoria=Femenino"
                             />
 
                             <Enlace
                                 texto="Ofertas"
-                                href="/catalogo?ofertas=true"
+                                to="/catalogo?ofertas=true"
                             />
 
                             <Enlace
                                 texto="Catálogo"
-                                href="/catalogo"
+                                to="/catalogo"
                             />
 
                         </div>

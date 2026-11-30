@@ -4,6 +4,7 @@ import Boton from "../atoms/Boton";
 import Icono from "../atoms/Icono";
 import Mensaje from "../atoms/Mensaje";
 import ItemResumen from "../molecules/ItemResumen";
+import { formatearPrecio } from "../../scripts/formato/moneda";
 
 import "../../styles/organisms/ResumenCompra.css";
 
@@ -86,7 +87,7 @@ function ResumenCompra({
                             />
 
                             <Texto
-                                contenido={`$${totalCompra.toLocaleString("es-CL")}`}
+                                contenido={formatearPrecio(totalCompra)}
                             />
 
                         </div>

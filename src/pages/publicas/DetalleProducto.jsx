@@ -272,6 +272,7 @@ function DetalleProducto() {
 
                                     <ControlCantidad
                                         cantidad={cantidad}
+                                        maximo={producto.stock}
                                         onAumentar={aumentarCantidad}
                                         onDisminuir={disminuirCantidad}
                                     />

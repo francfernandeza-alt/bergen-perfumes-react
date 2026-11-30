@@ -2,8 +2,8 @@
 import Imagen from "../atoms/Imagen";
 import Texto from "../atoms/Texto";
 import Boton from "../atoms/Boton";
-import Icono from "../atoms/Icono";
 import ControlCantidad from "../molecules/ControlCantidad";
+import { formatearPrecio } from "../../scripts/formato/moneda";
 
 import "../../styles/organisms/ItemCarrito.css";
 
@@ -72,7 +72,7 @@ function ItemCarrito({
                     />
 
                     <Texto
-                        contenido={`$${producto.precio.toLocaleString("es-CL")}`}
+                        contenido={formatearPrecio(producto.precio)}
                         className="item-carrito-valor"
                     />
 
@@ -88,6 +88,7 @@ function ItemCarrito({
 
                     <ControlCantidad
                         cantidad={producto.cantidad}
+                        maximo={producto.stock}
                         onAumentar={aumentarCantidad}
                         onDisminuir={disminuirCantidad}
                     />
@@ -103,7 +104,7 @@ function ItemCarrito({
                     />
 
                     <Texto
-                        contenido={`$${subtotal.toLocaleString("es-CL")}`}
+                        contenido={formatearPrecio(subtotal)}
                         className="item-carrito-total"
                     />
 

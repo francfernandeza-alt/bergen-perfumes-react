@@ -113,7 +113,7 @@ function FormularioLogin({ onIngresar, cargando = false }) {
 
                 <Enlace
                     texto="Regístrate aquí"
-                    href="/registro"
+                    to="/registro"
                 />
 
             </div>

@@ -4,6 +4,7 @@ import Boton from "../atoms/Boton";
 import Icono from "../atoms/Icono";
 import Texto from "../atoms/Texto";
 import Mensaje from "../atoms/Mensaje";
+import { formatearPrecio } from "../../scripts/formato/moneda";
 
 import "../../styles/organisms/TablaProductosAdmin.css";
 
@@ -93,7 +94,7 @@ function TablaProductosAdmin({
 
                                     <td>
                                         <Texto
-                                            contenido={`$${producto.precio.toLocaleString("es-CL")}`}
+                                            contenido={formatearPrecio(producto.precio)}
                                             className="tabla-productos-admin-precio"
                                         />
                                     </td>

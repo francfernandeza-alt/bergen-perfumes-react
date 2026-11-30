@@ -51,4 +51,27 @@ describe('ControlCantidad Component', () => {
         expect(botonDisminuir.disabled).toBeTrue();
     });
 
+    it('deshabilita el botón + cuando alcanza el máximo', () => {
+        const mockAumentar = jasmine.createSpy('onAumentar');
+
+        render(
+            <ControlCantidad
+                cantidad={5}
+                maximo={5}
+                onAumentar={mockAumentar}
+                onDisminuir={() => {}}
+            />
+        );
+
+        const botonAumentar = screen.getByRole('button', {
+            name: 'Aumentar cantidad'
+        });
+
+        expect(botonAumentar.disabled).toBeTrue();
+
+        fireEvent.click(botonAumentar);
+
+        expect(mockAumentar).not.toHaveBeenCalled();
+    });
+
 });

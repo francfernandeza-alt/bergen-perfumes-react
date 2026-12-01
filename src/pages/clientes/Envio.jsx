@@ -5,6 +5,7 @@ import FormularioEnvio from "../../components/organisms/FormularioEnvio";
 import ResumenPedido from "../../components/organisms/ResumenPedido";
 import Texto from "../../components/atoms/Texto";
 import Icono from "../../components/atoms/Icono";
+import Enlace from "../../components/atoms/Enlace";
 import { useState } from "react";
 import { useCarrito } from "../../context/CarritoContext.jsx";
 import { crearPedidoAPI } from "../../services/checkoutService.js";
@@ -90,19 +91,21 @@ function Envio() {
                             contenido={`Total: $${Number(pedidoConfirmado.total).toLocaleString("es-CL")}`}
                         />
 
-                        <Link
-                            to={`/mis-pedidos/${pedidoConfirmado.idPedido}`}
-                            className="envio-boton-volver"
-                        >
-                            Ver mi pedido
-                        </Link>
+                        <div className="envio-confirmacion-acciones">
 
-                        <Link
-                            to="/catalogo"
-                            className="envio-boton-volver"
-                        >
-                            Continuar comprando
-                        </Link>
+                            <Enlace
+                                to={`/mis-pedidos/${pedidoConfirmado.idPedido}`}
+                                texto="Ver mi pedido"
+                                className="envio-boton-volver envio-boton-principal"
+                            />
+
+                            <Enlace
+                                to="/catalogo"
+                                texto="Continuar comprando"
+                                className="envio-boton-volver envio-boton-secundario"
+                            />
+
+                        </div>
 
                     </div>
                 </div>

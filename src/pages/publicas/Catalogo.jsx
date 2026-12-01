@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
@@ -6,6 +5,7 @@ import ListaProductos from "../../components/organisms/ListaProductos";
 import Buscador from "../../components/molecules/Buscador";
 import Texto from "../../components/atoms/Texto";
 import Icono from "../../components/atoms/Icono";
+import Select from "../../components/atoms/Select";
 
 import { obtenerProductosAPI } from "../../services/productoService";
 import { useCarrito } from "../../context/CarritoContext.jsx";
@@ -227,53 +227,37 @@ function Catalogo() {
 
                         <div className="catalogo-marcas">
 
-                            <select
-                                className="form-select"
-                                value={marcaSeleccionada}
+                            <Select
+                                nombre="marca"
+                                id="filtro-marca"
+                                valor={marcaSeleccionada}
                                 onChange={(evento) =>
                                     setMarcaSeleccionada(evento.target.value)
                                 }
-                            >
-                                <option value="">
-                                    Todas las marcas
-                                </option>
-
-                                {marcasDisponibles.map((marca) => (
-                                    <option
-                                        key={marca}
-                                        value={marca}
-                                    >
-                                        {marca}
-                                    </option>
-                                ))}
-                            </select>
+                                placeholder="Todas las marcas"
+                                opciones={marcasDisponibles.map((marca) => ({
+                                    valor: marca,
+                                    texto: marca
+                                }))}
+                            />
 
                         </div>
 
                         <div className="catalogo-categorias">
 
-                            <select
-                                className="form-select"
-                                value={categoriaSeleccionada}
+                            <Select
+                                nombre="categoria"
+                                id="filtro-categoria"
+                                valor={categoriaSeleccionada}
                                 onChange={(evento) =>
-                                    setCategoriaSeleccionada(
-                                        evento.target.value
-                                    )
+                                    setCategoriaSeleccionada(evento.target.value)
                                 }
-                            >
-                                <option value="">
-                                    Todas las categorías
-                                </option>
-
-                                {categoriasDisponibles.map((categoria) => (
-                                    <option
-                                        key={categoria}
-                                        value={categoria}
-                                    >
-                                        {categoria}
-                                    </option>
-                                ))}
-                            </select>
+                                placeholder="Todas las categorías"
+                                opciones={categoriasDisponibles.map((categoria) => ({
+                                    valor: categoria,
+                                    texto: categoria
+                                }))}
+                            />
 
                         </div>
 

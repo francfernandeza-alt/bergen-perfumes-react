@@ -1,31 +1,32 @@
-
-import { render, screen, fireEvent } from '@testing-library/react';
-import { MemoryRouter, Routes, Route } from 'react-router-dom';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 
 import Envio from '../../../pages/clientes/Envio';
-
-import {
-    agregarProducto,
-    obtenerProductos
-} from '../../../scripts/storage/storage';
-
-import {
-    agregarAlCarrito
-} from '../../../scripts/storage/carritoStorage';
+import { AuthProvider } from '../../../context/AuthContext';
+import { CarritoProvider } from '../../../context/CarritoContext';
 
 describe('Envio Component', () => {
 
     const productoEjemplo = {
+        idProducto: 1,
         nombre: 'Perfume Prueba Envio',
-        descripcion: 'Perfume para realizar pruebas',
+        marca: 'Bergen',
         imagen: '/imagenes/perfume-prueba.webp',
-        precio: 64,
+        precio: 64000,
         precioAnterior: null,
-        stock: 10
+        stock: 10,
+        cantidad: 1,
+        subtotal: 64000
     };
 
+    let itemsCarrito;
+    let estadoPedido;
+    let mensajeError;
     let respaldoStorage;
+    let solicitudesPedido;
+    let consultasCarrito;
 
+    // Preparar los datos simulados del backend.
     beforeEach(() => {
         respaldoStorage = {};
 
@@ -35,8 +36,138 @@ describe('Envio Component', () => {
         }
 
         localStorage.clear();
+
+        itemsCarrito = [];
+        estadoPedido = 201;
+        mensajeError = '';
+        solicitudesPedido = 0;
+        consultasCarrito = 0;
+
+        spyOn(window, 'alert');
+
+        spyOn(window, 'fetch').and.callFake(async (url, opciones) => {
+
+            let datos;
+            let estado = 200;
+
+            if (url.endsWith('/autenticacion/sesion')) {
+                datos = {
+                    idUsuario: 6,
+                    nombre: 'Cliente Prueba',
+                    correo: 'cliente@bergen.cl',
+                    rol: 'CLIENTE'
+                };
+
+            } else if (url.endsWith('/autenticacion/csrf')) {
+                datos = {
+                    token: 'token-prueba'
+                };
+
+            } else if (url.endsWith('/carrito')) {
+                consultasCarrito++;
+
+                const subtotal = itemsCarrito.reduce(
+                    (total, item) => total + item.subtotal,
+                    0
+                );
+
+                datos = {
+                    idCarrito: 1,
+                    items: itemsCarrito,
+                    cantidadTotal: itemsCarrito.length,
+                    subtotal: subtotal,
+                    total: subtotal
+                };
+
+            } else if (url.endsWith('/regiones')) {
+                datos = [
+                    {
+                        idRegion: 13,
+                        nombre: 'Metropolitana de Santiago'
+                    }
+                ];
+
+            } else if (url.endsWith('/comunas')) {
+                datos = [
+                    {
+                        idComuna: 26,
+                        nombre: 'Maipú',
+                        idRegion: 13
+                    }
+                ];
+
+            } else if (url.endsWith('/direcciones')) {
+                datos = [
+                    {
+                        idDireccion: 1,
+                        alias: 'Casa',
+                        calle: 'Avenida Central',
+                        numero: '123',
+                        nombreComuna: 'Maipú'
+                    }
+                ];
+
+            } else if (url.endsWith('/metodos-pago')) {
+                datos = [
+                    {
+                        idMetodoPago: 3,
+                        nombre: 'Transferencia bancaria'
+                    }
+                ];
+
+            } else if (url.endsWith('/metodos-envio')) {
+                datos = [
+                    {
+                        idMetodoEnvio: 1,
+                        nombre: 'Despacho estándar',
+                        costo: 3990
+                    }
+                ];
+
+            } else if (
+                url.endsWith('/pedidos') &&
+                opciones?.method === 'POST'
+            ) {
+                solicitudesPedido++;
+
+                if (estadoPedido === 0) {
+                    throw new TypeError('Failed to fetch');
+                }
+
+                estado = estadoPedido;
+
+                if (estado === 201) {
+                    itemsCarrito = [];
+
+                    datos = {
+                        idPedido: 10,
+                        estado: 'PENDIENTE_PAGO',
+                        metodoPago: 'Transferencia bancaria',
+                        metodoEnvio: 'Despacho estándar',
+                        subtotal: 64000,
+                        costoEnvio: 3990,
+                        total: 67990
+                    };
+
+                } else {
+                    datos = {
+                        mensaje: mensajeError
+                    };
+                }
+
+            } else {
+                throw new Error(`Ruta no simulada: ${url}`);
+            }
+
+            return {
+                ok: estado >= 200 && estado < 300,
+                status: estado,
+                json: async () => datos
+            };
+        });
     });
 
+    // Restaurar el almacenamiento después de cada prueba.
     afterEach(() => {
         localStorage.clear();
 
@@ -45,123 +176,216 @@ describe('Envio Component', () => {
         });
     });
 
-    const prepararCarrito = () => {
-        agregarProducto(productoEjemplo);
-
-        const productoGuardado = obtenerProductos().find(
-            (producto) => producto.nombre === productoEjemplo.nombre
-        );
-
-        expect(productoGuardado).toBeDefined();
-
-        const agregado = agregarAlCarrito(productoGuardado.id, 2);
-
-        expect(agregado).toBe(true);
-    };
-
-    const renderEnvio = () => {
+    // Renderizar la página con sus contextos.
+    function renderEnvio() {
         return render(
             <MemoryRouter initialEntries={['/envio']}>
-                <Routes>
-                    <Route path="/envio" element={<Envio />} />
-
-                    <Route
-                        path="/catalogo"
-                        element={<h1>Catálogo de prueba</h1>}
-                    />
-                </Routes>
+                <AuthProvider>
+                    <CarritoProvider>
+                        <Envio />
+                    </CarritoProvider>
+                </AuthProvider>
             </MemoryRouter>
         );
-    };
+    }
 
+    // Preparar el formulario con los datos del pedido.
+    async function prepararCompra() {
+        itemsCarrito = [{ ...productoEjemplo }];
 
-    it('muestra un mensaje cuando el carrito está vacío', () => {
         renderEnvio();
 
-        const titulo = screen.getByText('Tu carrito está vacío');
+        await screen.findByRole('option', {
+            name: 'Transferencia bancaria'
+        });
 
-        const descripcion = screen.getByText(
-            'Agrega productos antes de finalizar tu compra.'
+        await screen.findByRole('option', {
+            name: 'Casa - Avenida Central 123, Maipú'
+        });
+
+        fireEvent.change(
+            screen.getByLabelText('Mis direcciones guardadas'),
+            { target: { value: '1' } }
         );
+
+        fireEvent.change(
+            screen.getByLabelText('Selecciona tu método de pago'),
+            { target: { value: '3' } }
+        );
+
+        fireEvent.change(
+            screen.getByLabelText('Método de envío'),
+            { target: { value: '1' } }
+        );
+    }
+
+    // Enviar el formulario de compra.
+    function confirmarCompra() {
+        const boton = screen.getByRole('button', {
+            name: 'Confirmar compra'
+        });
+
+        fireEvent.submit(boton.closest('form'));
+    }
+
+    it('muestra un mensaje cuando el carrito está vacío', async () => {
+        renderEnvio();
+
+        expect(
+            await screen.findByText('Tu carrito está vacío')
+        ).toBeTruthy();
+
+        expect(
+            screen.getByText(
+                'Agrega productos antes de finalizar tu compra.'
+            )
+        ).toBeTruthy();
 
         const enlace = screen.getByRole('link', {
             name: 'Explorar catálogo'
         });
 
-        expect(titulo).toBeTruthy();
-        expect(descripcion).toBeTruthy();
         expect(enlace.getAttribute('href')).toBe('/catalogo');
+        expect(solicitudesPedido).toBe(0);
     });
 
+    it('muestra el formulario cuando existen productos', async () => {
+        await prepararCompra();
 
-    it('muestra el formulario cuando existen productos', () => {
-        prepararCarrito();
+        expect(
+            screen.getByText('Finalizar compra')
+        ).toBeTruthy();
 
-        const { container } = renderEnvio();
+        expect(
+            screen.getByLabelText('Nombre completo')
+        ).toBeTruthy();
 
-        const titulo = screen.getByText('Finalizar compra');
+        expect(
+            screen.getByText('Perfume Prueba Envio')
+        ).toBeTruthy();
 
-        const nombre = screen.getByLabelText('Nombre completo');
-
-        const boton = screen.getByRole('button', {
-            name: 'Confirmar compra'
-        });
-
-        const total = container.querySelector(
-            '.resumen-compra-total'
-        );
-
-        expect(titulo).toBeTruthy();
-        expect(nombre).toBeTruthy();
-        expect(boton).toBeTruthy();
-        expect(total.textContent).toContain('$128');
+        expect(
+            screen.getByRole('button', {
+                name: 'Confirmar compra'
+            })
+        ).toBeTruthy();
     });
 
-    it('impide confirmar si el carrito se vació', () => {
-        prepararCarrito();
+    it('confirma el pedido y actualiza el carrito', async () => {
+        await prepararCompra();
 
-        const mockAlert = spyOn(window, 'alert');
+        confirmarCompra();
 
-        renderEnvio();
+        expect(
+            await screen.findByText(
+                '¡Pedido registrado correctamente!'
+            )
+        ).toBeTruthy();
 
-        fireEvent.change(screen.getByLabelText('Nombre completo'), {
-            target: { value: 'Juan Perez' }
+        expect(
+            screen.getByText('Pedido #10')
+        ).toBeTruthy();
+
+        expect(
+            screen.getByText('Total: $67.990')
+        ).toBeTruthy();
+
+        const enlace = screen.getByRole('link', {
+            name: 'Ver mi pedido'
         });
 
-        fireEvent.change(screen.getByLabelText('Correo electrónico'), {
-            target: { value: 'juan@correo.cl' }
+        expect(enlace.getAttribute('href')).toBe('/mis-pedidos/10');
+
+        await waitFor(() => {
+            expect(consultasCarrito).toBeGreaterThan(1);
         });
 
-        fireEvent.change(screen.getByLabelText('Teléfono'), {
-            target: { value: '+56912345678' }
+        expect(solicitudesPedido).toBe(1);
+        expect(itemsCarrito.length).toBe(0);
+    });
+
+    it('muestra el error de stock insuficiente y conserva el carrito', async () => {
+        estadoPedido = 400;
+        mensajeError = 'Stock insuficiente';
+
+        await prepararCompra();
+
+        confirmarCompra();
+
+        await waitFor(() => {
+            if (!window.alert.calls.any()) {
+                throw new Error('Esperando respuesta del pedido');
+            }
         });
 
-        fireEvent.change(screen.getByLabelText('Región'), {
-            target: { value: 'Metropolitana' }
-        });
-
-        fireEvent.change(screen.getByLabelText('Comuna'), {
-            target: { value: 'Santiago' }
-        });
-
-        fireEvent.change(screen.getByLabelText('Dirección'), {
-            target: { value: 'Av. Principal 123' }
-        });
-
-        const boton = screen.getByRole('button', {
-            name: 'Confirmar compra'
-        });
-
-        localStorage.removeItem('bergen_carrito');
-
-        fireEvent.submit(boton.closest('form'));
-
-        expect(mockAlert).toHaveBeenCalledWith(
-            'Tu carrito está vacío.'
+        expect(window.alert).toHaveBeenCalledWith(
+            'Stock insuficiente'
         );
 
         expect(
-            screen.queryByText('¡Compra confirmada!')
+            screen.getByText('Perfume Prueba Envio')
+        ).toBeTruthy();
+
+        expect(
+            screen.queryByText('¡Pedido registrado correctamente!')
         ).toBeNull();
+
+        expect(itemsCarrito.length).toBe(1);
+        expect(solicitudesPedido).toBe(1);
     });
+
+        it('rechaza la compra cuando la sesión ha expirado', async () => {
+        estadoPedido = 401;
+
+        await prepararCompra();
+
+        confirmarCompra();
+
+        await waitFor(() => {
+            if (!window.alert.calls.any()) {
+                throw new Error('Esperando respuesta del pedido');
+            }
+        });
+
+        expect(window.alert).toHaveBeenCalledWith(
+            'Debes iniciar sesión para continuar.'
+        );
+
+        expect(
+            screen.queryByText('¡Pedido registrado correctamente!')
+        ).toBeNull();
+
+        expect(itemsCarrito.length).toBe(1);
+        expect(solicitudesPedido).toBe(1);
+    });
+
+    it('conserva el carrito cuando falla la conexión', async () => {
+        estadoPedido = 0;
+
+        await prepararCompra();
+
+        confirmarCompra();
+
+        await waitFor(() => {
+            if (!window.alert.calls.any()) {
+                throw new Error('Esperando respuesta del pedido');
+            }
+        });
+
+        expect(window.alert).toHaveBeenCalledWith(
+            'Failed to fetch'
+        );
+
+        expect(
+            screen.getByText('Perfume Prueba Envio')
+        ).toBeTruthy();
+
+        expect(
+            screen.queryByText('¡Pedido registrado correctamente!')
+        ).toBeNull();
+
+        expect(itemsCarrito.length).toBe(1);
+        expect(solicitudesPedido).toBe(1);
+    });
+
 });

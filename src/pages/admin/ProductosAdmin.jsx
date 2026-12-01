@@ -20,10 +20,10 @@ function ProductosAdmin() {
 
     const navigate = useNavigate();
     const location = useLocation();
-    const { usuario } = useAuth();
+    const { esAdmin } = useAuth();
 
     // Solo ADMIN crea, edita o desactiva. Otros roles (VENDEDOR) solo consultan.
-    const puedeAdministrar = usuario?.rol === "ADMIN";
+    const puedeAdministrar = esAdmin;
 
     const [productos, setProductos] = useState([]);
     const [cargando, setCargando] = useState(true);

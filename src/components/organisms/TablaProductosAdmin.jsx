@@ -12,9 +12,15 @@ function TablaProductosAdmin({
     productos = [],
     onEditar,
     onDesactivar,
+    onVerDetalle,
     puedeAdministrar = true,
-    procesandoId = null
+    procesandoId = null,
+    titulo = "Administración de productos"
 }) {
+
+    // La columna de acciones aparece para el ADMIN (editar y desactivar)
+    // o cuando la página permite ver el detalle (VENDEDOR)
+    const mostrarAcciones = puedeAdministrar || Boolean(onVerDetalle);
 
     const confirmarDesactivacion = (producto) => {
 
@@ -38,7 +44,7 @@ function TablaProductosAdmin({
 
                     <Texto
                         etiqueta="h2"
-                        contenido="Administración de productos"
+                        contenido={titulo}
                     />
 
                 </div>
@@ -71,7 +77,7 @@ function TablaProductosAdmin({
                                 <th>Precio</th>
                                 <th>Stock</th>
                                 <th>Estado</th>
-                                {puedeAdministrar && <th>Acciones</th>}
+                                {mostrarAcciones && <th>Acciones</th>}
                             </tr>
                         </thead>
 
@@ -171,32 +177,46 @@ function TablaProductosAdmin({
                                         </div>
                                     </td>
 
-                                    {puedeAdministrar && (
+                                    {mostrarAcciones && (
                                         <td>
 
                                             <div className="tabla-productos-admin-acciones">
 
-                                                <Boton
-                                                    texto="Editar"
-                                                    variante="outline-primary"
-                                                    deshabilitado={procesandoId === producto.id}
-                                                    onClick={() =>
-                                                        onEditar?.(producto)
-                                                    }
-                                                />
+                                                {onVerDetalle && (
+                                                    <Boton
+                                                        texto="Ver detalle"
+                                                        variante="outline-secondary"
+                                                        onClick={() =>
+                                                            onVerDetalle(producto)
+                                                        }
+                                                    />
+                                                )}
 
-                                                <Boton
-                                                    texto={
-                                                        procesandoId === producto.id
-                                                            ? "Desactivando..."
-                                                            : "Desactivar"
-                                                    }
-                                                    variante="outline-danger"
-                                                    deshabilitado={procesandoId === producto.id}
-                                                    onClick={() =>
-                                                        confirmarDesactivacion(producto)
-                                                    }
-                                                />
+                                                {puedeAdministrar && (
+                                                    <>
+                                                        <Boton
+                                                            texto="Editar"
+                                                            variante="outline-primary"
+                                                            deshabilitado={procesandoId === producto.id}
+                                                            onClick={() =>
+                                                                onEditar?.(producto)
+                                                            }
+                                                        />
+
+                                                        <Boton
+                                                            texto={
+                                                                procesandoId === producto.id
+                                                                    ? "Desactivando..."
+                                                                    : "Desactivar"
+                                                            }
+                                                            variante="outline-danger"
+                                                            deshabilitado={procesandoId === producto.id}
+                                                            onClick={() =>
+                                                                confirmarDesactivacion(producto)
+                                                            }
+                                                        />
+                                                    </>
+                                                )}
 
                                             </div>
 

@@ -165,4 +165,29 @@ describe('TablaProductosAdmin Component', () => {
         ).toBeTrue();
     });
 
+
+    it('muestra solo "Ver detalle" para quien consulta sin administrar', () => {
+        const mockVerDetalle = jasmine.createSpy('onVerDetalle');
+
+        render(
+            <TablaProductosAdmin
+                productos={productosEjemplo}
+                puedeAdministrar={false}
+                onVerDetalle={mockVerDetalle}
+                titulo="Catálogo de productos"
+            />
+        );
+
+        expect(screen.getByText('Catálogo de productos')).toBeTruthy();
+        expect(screen.getByText('Acciones')).toBeTruthy();
+        expect(screen.queryByRole('button', { name: 'Editar' })).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Desactivar' })).toBeNull();
+
+        const fila = screen.getByText('Polo Blue').closest('tr');
+
+        fireEvent.click(within(fila).getByRole('button', { name: 'Ver detalle' }));
+
+        expect(mockVerDetalle).toHaveBeenCalledOnceWith(productosEjemplo[0]);
+    });
+
 });

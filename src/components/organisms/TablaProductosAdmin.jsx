@@ -11,17 +11,25 @@ import "../../styles/organisms/TablaProductosAdmin.css";
 function TablaProductosAdmin({
     productos = [],
     onEditar,
-    onEliminar
+    onDesactivar,
+    onVerDetalle,
+    puedeAdministrar = true,
+    procesandoId = null,
+    titulo = "Administración de productos"
 }) {
 
-    const confirmarEliminacion = (producto) => {
+    // La columna de acciones aparece para el ADMIN (editar y desactivar)
+    // o cuando la página permite ver el detalle (VENDEDOR)
+    const mostrarAcciones = puedeAdministrar || Boolean(onVerDetalle);
+
+    const confirmarDesactivacion = (producto) => {
 
         const confirmado = window.confirm(
-            `¿Estás seguro de eliminar "${producto.nombre}"?`
+            `¿Desactivar "${producto.nombre}"? Dejará de mostrarse en el catálogo.`
         );
 
         if (confirmado) {
-            onEliminar?.(producto.id);
+            onDesactivar?.(producto);
         }
     };
 
@@ -36,7 +44,7 @@ function TablaProductosAdmin({
 
                     <Texto
                         etiqueta="h2"
-                        contenido="Administración de productos"
+                        contenido={titulo}
                     />
 
                 </div>
@@ -65,9 +73,11 @@ function TablaProductosAdmin({
                             <tr>
                                 <th>Imagen</th>
                                 <th>Producto</th>
+                                <th>Categoría</th>
                                 <th>Precio</th>
                                 <th>Stock</th>
-                                <th>Acciones</th>
+                                <th>Estado</th>
+                                {mostrarAcciones && <th>Acciones</th>}
                             </tr>
                         </thead>
 
@@ -78,11 +88,20 @@ function TablaProductosAdmin({
                                 <tr key={producto.id}>
 
                                     <td>
-                                        <Imagen
-                                            src={producto.imagen}
-                                            alt={producto.nombre}
-                                            className="tabla-productos-admin-imagen"
-                                        />
+                                        {producto.imagen ? (
+                                            <Imagen
+                                                src={producto.imagen}
+                                                alt={producto.nombre}
+                                                className="tabla-productos-admin-imagen"
+                                            />
+                                        ) : (
+                                            <span
+                                                className="tabla-productos-admin-sin-imagen"
+                                                title="Sin imagen"
+                                            >
+                                                <Icono nombre="image" />
+                                            </span>
+                                        )}
                                     </td>
 
                                     <td>
@@ -90,13 +109,36 @@ function TablaProductosAdmin({
                                             contenido={producto.nombre}
                                             className="tabla-productos-admin-nombre"
                                         />
+
+                                        {producto.marca && (
+                                            <Texto
+                                                contenido={producto.marca}
+                                                className="tabla-productos-admin-marca"
+                                            />
+                                        )}
                                     </td>
 
                                     <td>
-                                        <Texto
-                                            contenido={formatearPrecio(producto.precio)}
-                                            className="tabla-productos-admin-precio"
-                                        />
+                                        {producto.categoria ?? "—"}
+                                    </td>
+
+                                    <td>
+                                        {producto.precioOferta != null ? (
+                                            <>
+                                                <Texto
+                                                    contenido={formatearPrecio(producto.precioOferta)}
+                                                    className="tabla-productos-admin-precio"
+                                                />
+                                                <del className="tabla-productos-admin-precio-normal">
+                                                    {formatearPrecio(producto.precio)}
+                                                </del>
+                                            </>
+                                        ) : (
+                                            <Texto
+                                                contenido={formatearPrecio(producto.precio)}
+                                                className="tabla-productos-admin-precio"
+                                            />
+                                        )}
                                     </td>
 
                                     <td>
@@ -116,28 +158,70 @@ function TablaProductosAdmin({
                                     </td>
 
                                     <td>
-
-                                        <div className="tabla-productos-admin-acciones">
-
-                                            <Boton
-                                                texto="Editar"
-                                                variante="outline-primary"
-                                                onClick={() =>
-                                                    onEditar?.(producto)
+                                        <div className="tabla-productos-admin-estado">
+                                            <span
+                                                className={
+                                                    producto.activo
+                                                        ? "badge bg-secondary"
+                                                        : "badge bg-light text-dark"
                                                 }
-                                            />
+                                            >
+                                                {producto.activo ? "Activo" : "Inactivo"}
+                                            </span>
 
-                                            <Boton
-                                                texto="Eliminar"
-                                                variante="outline-danger"
-                                                onClick={() =>
-                                                    confirmarEliminacion(producto)
-                                                }
-                                            />
-
+                                            {producto.destacado && (
+                                                <span className="badge bg-warning text-dark">
+                                                    Destacado
+                                                </span>
+                                            )}
                                         </div>
-
                                     </td>
+
+                                    {mostrarAcciones && (
+                                        <td>
+
+                                            <div className="tabla-productos-admin-acciones">
+
+                                                {onVerDetalle && (
+                                                    <Boton
+                                                        texto="Ver detalle"
+                                                        variante="outline-secondary"
+                                                        onClick={() =>
+                                                            onVerDetalle(producto)
+                                                        }
+                                                    />
+                                                )}
+
+                                                {puedeAdministrar && (
+                                                    <>
+                                                        <Boton
+                                                            texto="Editar"
+                                                            variante="outline-primary"
+                                                            deshabilitado={procesandoId === producto.id}
+                                                            onClick={() =>
+                                                                onEditar?.(producto)
+                                                            }
+                                                        />
+
+                                                        <Boton
+                                                            texto={
+                                                                procesandoId === producto.id
+                                                                    ? "Desactivando..."
+                                                                    : "Desactivar"
+                                                            }
+                                                            variante="outline-danger"
+                                                            deshabilitado={procesandoId === producto.id}
+                                                            onClick={() =>
+                                                                confirmarDesactivacion(producto)
+                                                            }
+                                                        />
+                                                    </>
+                                                )}
+
+                                            </div>
+
+                                        </td>
+                                    )}
 
                                 </tr>
 

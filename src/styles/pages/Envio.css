@@ -119,6 +119,43 @@
     color: #ffffff;
 }
 
+/* ACCIONES DE CONFIRMACIÓN */
+
+.envio-confirmacion-acciones {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-top: 30px;
+}
+
+.envio-confirmacion-acciones .envio-boton-volver {
+    margin-top: 0;
+    border: 1px solid transparent;
+}
+
+.envio-confirmacion-acciones .envio-boton-principal {
+    background-color: var(--bergen-gold);
+    color: var(--bergen-dark);
+}
+
+.envio-confirmacion-acciones .envio-boton-principal:hover {
+    background-color: var(--bergen-gold);
+    color: var(--bergen-dark);
+    filter: brightness(0.92);
+}
+
+.envio-confirmacion-acciones .envio-boton-secundario {
+    background-color: transparent;
+    border-color: var(--bergen-primary);
+    color: var(--bergen-primary);
+}
+
+.envio-confirmacion-acciones .envio-boton-secundario:hover {
+    background-color: var(--bergen-primary);
+    color: #ffffff;
+}
+
 /* RESPONSIVE */
 
 @media (max-width: 992px) {
@@ -130,6 +167,15 @@
 }
 
 @media (max-width: 768px) {
+
+    .envio-confirmacion-acciones {
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .envio-confirmacion-acciones .envio-boton-volver {
+        width: 100%;
+    }
 
     .envio {
         padding: 40px 0 55px;

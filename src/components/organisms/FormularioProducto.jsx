@@ -2,6 +2,7 @@
 import { useState, useEffect } from "react";
 
 import CampoFormulario from "../molecules/CampoFormulario";
+import CampoSelect from "../molecules/CampoSelect";
 import Boton from "../atoms/Boton";
 import Texto from "../atoms/Texto";
 import Icono from "../atoms/Icono";
@@ -221,50 +222,40 @@ function FormularioProducto({
                         />
                     </div>
 
-                    <div className="col-12 col-md-6">
-                        <label htmlFor="idCategoria" className="form-label">
-                            Categoría del perfume
-                        </label>
+                   <div className="col-12 col-md-6">
 
-                        <select
-                            id="idCategoria"
-                            name="idCategoria"
-                            className="form-select"
-                            value={datos.idCategoria}
+                        <CampoSelect
+                            etiqueta="Categoría del perfume"
+                            nombre="idCategoria"
+                            valor={datos.idCategoria}
                             onChange={manejarCambio}
-                            disabled={guardando}
-                            required
-                        >
-                            <option value="">Selecciona una categoría</option>
-                            {categorias.map((categoria) => (
-                                <option key={categoria.id} value={categoria.id}>
-                                    {categoria.nombre}
-                                </option>
-                            ))}
-                        </select>
+                            placeholder="Selecciona una categoría"
+                            opciones={categorias.map((categoria) => ({
+                                valor: categoria.id,
+                                texto: categoria.nombre
+                            }))}
+                            requerido={true}
+                            deshabilitado={guardando}
+                        />
+
                     </div>
 
                     <div className="col-12 col-md-6">
-                        <label htmlFor="idMarca" className="form-label">
-                            Marca del perfume
-                        </label>
 
-                        <select
-                            id="idMarca"
-                            name="idMarca"
-                            className="form-select"
-                            value={datos.idMarca}
+                        <CampoSelect
+                            etiqueta="Marca del perfume"
+                            nombre="idMarca"
+                            valor={datos.idMarca}
                             onChange={manejarCambio}
-                            disabled={guardando}
-                            required
-                        >
-                            <option value="">Selecciona una marca</option>
-                            {marcas.map((marca) => (
-                                <option key={marca.id} value={marca.id}>
-                                    {marca.nombre}
-                                </option>
-                            ))}
-                        </select>
+                            placeholder="Selecciona una marca"
+                            opciones={marcas.map((marca) => ({
+                                valor: marca.id,
+                                texto: marca.nombre
+                            }))}
+                            requerido={true}
+                            deshabilitado={guardando}
+                        />
+
                     </div>
 
                     <div className="col-12">

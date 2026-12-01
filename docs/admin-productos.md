@@ -11,7 +11,9 @@ El panel `/admin/productos` deja de usar `localStorage` y trabaja contra la API 
 | **Listado** (`ProductosAdmin`) | Carga los productos desde la API, con indicador de carga, mensaje de error y botón *Reintentar*. Muestra imagen, nombre, marca, categoría, precio (con oferta), stock y estado. |
 | **Desactivar** | Pide confirmación, llama a `DELETE /api/v2/productos/{id}` (eliminación lógica: el backend marca `activo = false`, por lo que los pedidos existentes no se ven afectados) y refresca el listado. |
 | **Crear / editar** (`FormularioProductoAdmin`) | Carga marcas, categorías y, al editar, el producto. Valida los datos, sube la imagen, guarda el producto y asocia la imagen. |
-| **Roles** | Si el usuario de la sesión no es `ADMIN` (por ejemplo, un futuro `VENDEDOR`), se ocultan *Agregar*, *Editar* y *Desactivar*; el listado sigue visible. |
+| **Roles** | Los permisos se toman de `esAdmin` (`useAuth()`). Si el usuario no es `ADMIN`, se ocultan *Agregar*, *Editar* y *Desactivar*; el listado sigue visible. |
+| **Vendedor: listado** (`/vendedor/productos`, `ProductosVendedor`) | Consulta de solo lectura: la misma tabla, sin acciones de administración y con un botón *Ver detalle*. |
+| **Vendedor: detalle** (`/vendedor/productos/:id`, `DetalleProductoVendedor`) | Ficha del producto con imagen, precio y oferta, marca, categoría, volumen, stock, estado y descripción. Muestra un aviso si el producto no existe. |
 
 ## Flujo al guardar un producto
 
@@ -39,7 +41,10 @@ Formulario (React)
 | `src/services/imagenService.js` | **Nuevo.** `validarImagen`, `subirImagen`, `asignarImagenPrincipal`. |
 | `src/pages/admin/ProductosAdmin.jsx` | Conectado a la API; carga, errores, desactivación y permisos por rol. |
 | `src/pages/admin/FormularioProductoAdmin.jsx` | Conectado a la API; flujo completo de guardado con imagen. |
-| `src/components/organisms/TablaProductosAdmin.jsx` | Columnas de marca, categoría y estado; *Desactivar*; acciones según permisos. |
+| `src/components/organisms/TablaProductosAdmin.jsx` | Columnas de marca, categoría y estado; *Desactivar*; acciones según permisos; botón opcional *Ver detalle* (`onVerDetalle`) y título configurable. |
+| `src/pages/vendedor/ProductosVendedor.jsx` | Listado de solo lectura para el vendedor. |
+| `src/pages/vendedor/DetalleProductoVendedor.jsx` | Detalle de solo lectura para el vendedor. |
+| `src/styles/pages/DetalleProductoVendedor.css` | **Nuevo.** Estilos del detalle (el listado reutiliza `ProductosAdmin.css`). |
 | `src/components/organisms/FormularioProducto.jsx` | Selects por ID, precio de oferta, volumen, destacado, selector de imagen con vista previa y mensajes de error en pantalla (sin `alert`). |
 | CSS de la tabla y el formulario | Estilos para los elementos nuevos. |
 | `src/test/...` | Pruebas actualizadas y nuevas (ver abajo). |

@@ -12,9 +12,9 @@ import {
     obtenerComunasAPI,
     obtenerDireccionesAPI,
     obtenerMetodosPagoAPI,
-    obtenerMetodosEnvioAPI
+    obtenerMetodosEnvioAPI,
+    crearDireccionAPI
 } from "../../services/checkoutService.js";
-
 import "../../styles/organisms/FormularioEnvio.css";
 
 
@@ -29,7 +29,11 @@ function FormularioEnvio({ onConfirmar, procesandoCompra = false }) {
         region: "",
         comuna: "",
         direccion: "",
+        numero: "",
+        alias: "",
+        departamento: "",
         indicaciones: "",
+        codigoPostal: "",
         metodoPago: "",
         metodoEnvio: ""
     });
@@ -44,6 +48,7 @@ function FormularioEnvio({ onConfirmar, procesandoCompra = false }) {
     const [cargandoComunas, setCargandoComunas] = useState(false);
     const [cargandoDirecciones, setCargandoDirecciones] = useState(false);
     const [cargandoMetodos, setCargandoMetodos] = useState(false);
+    const [guardandoDireccion, setGuardandoDireccion] = useState(false);
 
     // Cargar regiones desde el backend.
     useEffect(() => {
@@ -156,8 +161,57 @@ function FormularioEnvio({ onConfirmar, procesandoCompra = false }) {
             [name]: value
         }));
     };
+
+    // Seleccionar una dirección guardada del cliente.
     const manejarSeleccionDireccion = (evento) => {
         setDireccionSeleccionada(evento.target.value);
+    };
+   // Registrar una nueva dirección del cliente.
+    const guardarDireccion = async () => {
+
+        if (guardandoDireccion || procesandoCompra) {
+            return;
+        }
+
+        if (!datos.region || !datos.comuna) {
+            alert("Debes seleccionar una región y comuna.");
+            return;
+        }
+
+        if (!datos.direccion.trim() || !datos.numero.trim()) {
+            alert("Debes ingresar la calle y el número.");
+            return;
+        }
+
+        try {
+            setGuardandoDireccion(true);
+
+            const nuevaDireccion = await crearDireccionAPI({
+                idComuna: Number(datos.comuna),
+                alias: datos.alias.trim(),
+                calle: datos.direccion.trim(),
+                numero: datos.numero.trim(),
+                departamento: datos.departamento.trim(),
+                referencia: datos.indicaciones.trim(),
+                codigoPostal: datos.codigoPostal.trim()
+            });
+
+            // Actualizar las direcciones disponibles.
+            setDirecciones((anteriores) => [
+                ...anteriores,
+                nuevaDireccion
+            ]);
+
+            // Seleccionar automáticamente la dirección registrada.
+            setDireccionSeleccionada(String(nuevaDireccion.idDireccion));
+
+            alert("Dirección registrada correctamente.");
+
+        } catch (error) {
+            alert(error.message);
+        } finally {
+            setGuardandoDireccion(false);
+        }
     };
 
     const manejarEnvio = (evento) => {
@@ -307,12 +361,56 @@ function FormularioEnvio({ onConfirmar, procesandoCompra = false }) {
 
                     <div className="col-12 col-md-6">
                         <CampoFormulario
-                            etiqueta="Dirección"
+                            etiqueta="Calle"
                             nombre="direccion"
-                            placeholder="Calle y número"
+                            placeholder="Ej: Avenida Central"
                             valor={datos.direccion}
                             onChange={manejarCambio}
-                            requerido={true}
+                            deshabilitado={guardandoDireccion || procesandoCompra}
+                        />
+                    </div>
+
+                    <div className="col-12 col-md-6">
+                        <CampoFormulario
+                            etiqueta="Número"
+                            nombre="numero"
+                            placeholder="Ej: 1234"
+                            valor={datos.numero}
+                            onChange={manejarCambio}
+                            deshabilitado={guardandoDireccion || procesandoCompra}
+                        />
+                    </div>
+
+                    <div className="col-12 col-md-6">
+                        <CampoFormulario
+                            etiqueta="Alias de dirección"
+                            nombre="alias"
+                            placeholder="Ej: Casa o Trabajo"
+                            valor={datos.alias}
+                            onChange={manejarCambio}
+                            deshabilitado={guardandoDireccion || procesandoCompra}
+                        />
+                    </div>
+
+                    <div className="col-12 col-md-6">
+                        <CampoFormulario
+                            etiqueta="Departamento"
+                            nombre="departamento"
+                            placeholder="Ej: 302"
+                            valor={datos.departamento}
+                            onChange={manejarCambio}
+                            deshabilitado={guardandoDireccion || procesandoCompra}
+                        />
+                    </div>
+
+                    <div className="col-12 col-md-6">
+                        <CampoFormulario
+                            etiqueta="Código postal"
+                            nombre="codigoPostal"
+                            placeholder="Ingresa tu código postal"
+                            valor={datos.codigoPostal}
+                            onChange={manejarCambio}
+                            deshabilitado={guardandoDireccion || procesandoCompra}
                         />
                     </div>
 
@@ -326,6 +424,20 @@ function FormularioEnvio({ onConfirmar, procesandoCompra = false }) {
                         />
                     </div>
 
+                    <div className="col-12">
+                        <Boton
+                            texto={guardandoDireccion ? "Guardando dirección..." : "Guardar dirección"}
+                            tipo="button"
+                            variante="marca"
+                            onClick={guardarDireccion}
+                            deshabilitado={
+                                guardandoDireccion ||
+                                procesandoCompra ||
+                                cargandoDirecciones ||
+                                cargandoComunas
+                            }
+                        />
+                    </div>
                 </div>
 
                 <div className="formulario-envio-pago">
@@ -374,7 +486,12 @@ function FormularioEnvio({ onConfirmar, procesandoCompra = false }) {
                     tipo="submit"
                     variante="marca"
                     className="formulario-envio-boton"
-                    deshabilitado={procesandoCompra}
+                    deshabilitado={
+                        procesandoCompra ||
+                        guardandoDireccion ||
+                        cargandoDirecciones ||
+                        cargandoMetodos
+                    }
                 />
 
             </form>

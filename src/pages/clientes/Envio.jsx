@@ -91,7 +91,9 @@ function Envio() {
             <div className="envio-confirmacion">
 
                 <div className="container">
-                <div className="envio-confirmacion-contenido">
+
+                    <div className="envio-confirmacion-contenido">
+
                         <Icono nombre="exclamation-triangle" />
 
                         <Texto

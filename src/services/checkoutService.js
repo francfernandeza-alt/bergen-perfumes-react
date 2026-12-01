@@ -86,3 +86,20 @@ export async function crearDireccionAPI(datosDireccion) {
 
     return verificarRespuesta(respuesta);
 }
+
+// Registra un pedido para el cliente autenticado.
+export async function crearPedidoAPI(datosPedido) {
+    const token = await obtenerTokenCsrf();
+
+    const respuesta = await fetch(`${API_URL}/pedidos`, {
+        method: "POST",
+        credentials: "include",
+        headers: {
+            "Content-Type": "application/json",
+            "X-XSRF-TOKEN": token
+        },
+        body: JSON.stringify(datosPedido)
+    });
+
+    return verificarRespuesta(respuesta);
+}

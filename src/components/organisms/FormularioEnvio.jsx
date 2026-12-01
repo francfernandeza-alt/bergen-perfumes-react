@@ -1,24 +1,26 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import CampoFormulario from "../molecules/CampoFormulario";
+import CampoSelect from "../molecules/CampoSelect";
 import Boton from "../atoms/Boton";
 import Texto from "../atoms/Texto";
 import Icono from "../atoms/Icono";
 
+import {
+    obtenerRegionesAPI,
+    obtenerComunasAPI,
+    obtenerDireccionesAPI,
+    obtenerMetodosPagoAPI,
+    obtenerMetodosEnvioAPI
+} from "../../services/checkoutService.js";
+
 import "../../styles/organisms/FormularioEnvio.css";
-import {
-    validarCampoObligatorio,
-    validarTelefono
-} from "../../scripts/validaciones/envio.js";
 
-import {
-    validarNombre,
-    validarCorreo,
-    validarDireccion
-} from "../../scripts/validaciones/registros.js";
 
-function FormularioEnvio({ onConfirmar }) {
+
+
+function FormularioEnvio({ onConfirmar, procesandoCompra = false }) {
 
     const [datos, setDatos] = useState({
         nombre: "",
@@ -28,10 +30,125 @@ function FormularioEnvio({ onConfirmar }) {
         comuna: "",
         direccion: "",
         indicaciones: "",
-        metodoPago: "tarjeta"
+        metodoPago: "",
+        metodoEnvio: ""
     });
 
+    const [regiones, setRegiones] = useState([]);
+    const [comunas, setComunas] = useState([]);
+    const [direcciones, setDirecciones] = useState([]);
+    const [metodosPago, setMetodosPago] = useState([]);
+    const [metodosEnvio, setMetodosEnvio] = useState([]);
+    const [direccionSeleccionada, setDireccionSeleccionada] = useState("");
+    const [cargandoRegiones, setCargandoRegiones] = useState(false);
+    const [cargandoComunas, setCargandoComunas] = useState(false);
+    const [cargandoDirecciones, setCargandoDirecciones] = useState(false);
+    const [cargandoMetodos, setCargandoMetodos] = useState(false);
+
+    // Cargar regiones desde el backend.
+    useEffect(() => {
+
+        const cargarRegiones = async () => {
+            try {
+                setCargandoRegiones(true);
+
+                const resultado = await obtenerRegionesAPI();
+
+                setRegiones(resultado);
+
+            } catch (error) {
+                alert(error.message);
+            } finally {
+                setCargandoRegiones(false);
+            }
+        };
+
+        cargarRegiones();
+
+    }, []);
+
+    // Cargar métodos de pago y envío desde el backend.
+    useEffect(() => {
+
+        const cargarMetodos = async () => {
+            try {
+                setCargandoMetodos(true);
+
+                const [pagos, envios] = await Promise.all([
+                    obtenerMetodosPagoAPI(),
+                    obtenerMetodosEnvioAPI()
+                ]);
+
+                setMetodosPago(pagos);
+                setMetodosEnvio(envios);
+
+            } catch (error) {
+                alert(error.message);
+            } finally {
+                setCargandoMetodos(false);
+            }
+        };
+
+        cargarMetodos();
+
+    }, []);
+    // Cargar direcciones guardadas del cliente.
+    useEffect(() => {
+
+        const cargarDirecciones = async () => {
+            try {
+                setCargandoDirecciones(true);
+
+                const resultado = await obtenerDireccionesAPI();
+
+                setDirecciones(resultado);
+
+            } catch (error) {
+                alert(error.message);
+            } finally {
+                setCargandoDirecciones(false);
+            }
+        };
+
+        cargarDirecciones();
+
+    }, []);
+
+    // Cargar comunas según la región seleccionada.
+    useEffect(() => {
+
+        const cargarComunas = async () => {
+
+            setComunas([]);
+
+            setDatos((anteriores) => ({
+                ...anteriores,
+                comuna: ""
+            }));
+
+            if (!datos.region) {
+                return;
+            }
+
+            try {
+                setCargandoComunas(true);
+
+                const resultado = await obtenerComunasAPI(datos.region);
+
+                setComunas(resultado);
+
+            } catch (error) {
+                alert(error.message);
+            } finally {
+                setCargandoComunas(false);
+            }
+        };
+
+        cargarComunas();
+
+    }, [datos.region]);
     const manejarCambio = (evento) => {
+
         const { name, value } = evento.target;
 
         setDatos((anteriores) => ({
@@ -39,38 +156,50 @@ function FormularioEnvio({ onConfirmar }) {
             [name]: value
         }));
     };
+    const manejarSeleccionDireccion = (evento) => {
+        setDireccionSeleccionada(evento.target.value);
+    };
 
     const manejarEnvio = (evento) => {
-        evento.preventDefault();
-        if (validarNombre(datos.nombre.trim()) == false) {
-            alert("El nombre debe tener entre 2 y 50 caracteres.");
-            return;
-        }
-        if (validarCorreo(datos.correo.trim()) == false) {
-            alert("Ingresa un correo electrónico válido que termine en .com o .cl.");
-            return;
-        }
-        if (validarTelefono(datos.telefono) == false) {
-            alert("Ingresa un número de teléfono chileno válido.");
-            return;
-        }
-        if (validarCampoObligatorio(datos.region) == false) {
-            alert("Debes ingresar una región válida.");
-            return;
-        }
+    evento.preventDefault();
 
-        if (validarCampoObligatorio(datos.comuna) == false) {
-            alert("Debes ingresar una comuna válida.");
-            return;
-        }
-        if (
-            validarCampoObligatorio(datos.direccion) == false ||
-            validarDireccion(datos.direccion) == false
-        ) {
-            alert("La dirección es obligatoria y no puede superar los 100 caracteres.");
-            return;
-        }
-        onConfirmar?.(datos);
+    if (!datos.metodoPago) {
+        alert("Debes seleccionar un método de pago.");
+        return;
+    }
+
+    if (!datos.metodoEnvio) {
+        alert("Debes seleccionar un método de envío.");
+        return;
+    }
+
+    const metodoEnvioSeleccionado = metodosEnvio.find(
+        (metodo) =>
+            String(metodo.idMetodoEnvio) === String(datos.metodoEnvio)
+    );
+
+    if (!metodoEnvioSeleccionado) {
+        alert("El método de envío seleccionado no es válido.");
+        return;
+    }
+
+    const esRetiroEnTienda =
+        metodoEnvioSeleccionado.nombre.toLowerCase() === "retiro en tienda";
+
+    if (!esRetiroEnTienda && !direccionSeleccionada) {
+        alert("Debes seleccionar una dirección guardada.");
+        return;
+    }
+
+    const datosPedido = {
+        idDireccion: esRetiroEnTienda
+            ? null
+            : Number(direccionSeleccionada),
+        idMetodoPago: Number(datos.metodoPago),
+        idMetodoEnvio: Number(datos.metodoEnvio)
+    };
+
+    onConfirmar?.(datosPedido);
     };
 
     return (
@@ -91,7 +220,22 @@ function FormularioEnvio({ onConfirmar }) {
             <div className="formulario-envio-linea"></div>
 
             <form onSubmit={manejarEnvio}>
-
+                {direcciones.length > 0 && (
+                <div className="mb-4">
+                    <CampoSelect
+                        etiqueta="Mis direcciones guardadas"
+                        nombre="direccionGuardada"
+                        valor={direccionSeleccionada}
+                        onChange={manejarSeleccionDireccion}
+                        placeholder="Selecciona una dirección"
+                        deshabilitado={cargandoDirecciones}
+                        opciones={direcciones.map((direccion) => ({
+                            valor: direccion.idDireccion,
+                            texto: `${direccion.alias || "Sin alias"} - ${direccion.calle} ${direccion.numero}, ${direccion.nombreComuna}`
+                        }))}
+                    />
+                </div>
+            )}
                 <div className="row g-3">
 
                     <div className="col-12 col-md-6">
@@ -130,24 +274,34 @@ function FormularioEnvio({ onConfirmar }) {
                     </div>
 
                     <div className="col-12 col-md-6">
-                        <CampoFormulario
+                        <CampoSelect
                             etiqueta="Región"
                             nombre="region"
-                            placeholder="Ej: Metropolitana"
                             valor={datos.region}
                             onChange={manejarCambio}
+                            placeholder="Selecciona una región"
                             requerido={true}
+                            deshabilitado={cargandoRegiones}
+                            opciones={regiones.map((region) => ({
+                                valor: region.idRegion,
+                                texto: region.nombre
+                            }))}
                         />
                     </div>
 
                     <div className="col-12 col-md-6">
-                        <CampoFormulario
+                        <CampoSelect
                             etiqueta="Comuna"
                             nombre="comuna"
-                            placeholder="Ej: Santiago"
                             valor={datos.comuna}
                             onChange={manejarCambio}
+                            placeholder="Selecciona una comuna"
                             requerido={true}
+                            deshabilitado={!datos.region || cargandoComunas}
+                            opciones={comunas.map((comuna) => ({
+                                valor: comuna.idComuna,
+                                texto: comuna.nombre
+                            }))}
                         />
                     </div>
 
@@ -181,29 +335,46 @@ function FormularioEnvio({ onConfirmar }) {
                         contenido="Método de pago"
                     />
 
-                    <label className="formulario-envio-opcion">
+                    <CampoSelect
+                        etiqueta="Selecciona tu método de pago"
+                        nombre="metodoPago"
+                        valor={datos.metodoPago}
+                        onChange={manejarCambio}
+                        placeholder="Selecciona un método de pago"
+                        requerido={true}
+                        deshabilitado={cargandoMetodos}
+                        opciones={metodosPago.map((metodo) => ({
+                            valor: metodo.idMetodoPago,
+                            texto: metodo.nombre
+                        }))}
+                    />
 
-                        <input
-                            type="radio"
-                            name="metodoPago"
-                            value="tarjeta"
-                            checked={datos.metodoPago === "tarjeta"}
+                    <div className="mt-4">
+
+                        <CampoSelect
+                            etiqueta="Método de envío"
+                            nombre="metodoEnvio"
+                            valor={datos.metodoEnvio}
                             onChange={manejarCambio}
+                            placeholder="Selecciona un método de envío"
+                            requerido={true}
+                            deshabilitado={cargandoMetodos}
+                            opciones={metodosEnvio.map((metodo) => ({
+                                valor: metodo.idMetodoEnvio,
+                                texto: `${metodo.nombre} - $${metodo.costo}`
+                            }))}
                         />
 
-                        <Icono nombre="credit-card" />
-
-                        <span>Pago simulado con tarjeta</span>
-
-                    </label>
+                    </div>
 
                 </div>
 
                 <Boton
-                    texto="Confirmar compra"
+                    texto={procesandoCompra ? "Procesando compra..." : "Confirmar compra"}
                     tipo="submit"
                     variante="marca"
                     className="formulario-envio-boton"
+                    deshabilitado={procesandoCompra}
                 />
 
             </form>

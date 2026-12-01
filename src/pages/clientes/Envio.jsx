@@ -6,36 +6,59 @@ import ResumenCompra from "../../components/organisms/ResumenCompra";
 
 import Texto from "../../components/atoms/Texto";
 import Icono from "../../components/atoms/Icono";
-
+import { useState } from "react";
 import { useCarrito } from "../../context/CarritoContext.jsx";
-
+import { crearPedidoAPI } from "../../services/checkoutService.js";
 import "../../styles/pages/Envio.css";
 
 function Envio() {
 
+    const [procesandoCompra, setProcesandoCompra] = useState(false);
+
     const {
         productos,
         cargando,
-        error
+        error,
+        cargarCarrito
     } = useCarrito();
 
-    const confirmarCompra = (datosEnvio) => {
+    const confirmarCompra = async (datosPedido) => {
 
         if (productos.length === 0) {
             alert("Tu carrito está vacío.");
             return;
         }
 
-        console.log(
-            "Datos de envío validados:",
-            datosEnvio
-        );
+        if (procesandoCompra) {
+            return;
+        }
 
-        alert(
-            "Los datos de envío se validaron correctamente. " +
-            "La confirmación del pedido estará disponible " +
-            "cuando integremos el backend de pedidos."
-        );
+        setProcesandoCompra(true);
+
+        try {
+            const pedido = await crearPedidoAPI(datosPedido);
+
+            alert(
+                `¡Compra realizada correctamente!\n\n` +
+                `Pedido: #${pedido.idPedido}\n` +
+                `Estado: ${pedido.estado}\n` +
+                `Total: $${Number(pedido.total).toLocaleString("es-CL")}`
+            );
+
+            try {
+                await cargarCarrito();
+            } catch {
+                alert(
+                    "Tu pedido fue registrado, pero no pudimos actualizar " +
+                    "la información del carrito. Recarga la página."
+                );
+            }
+
+        } catch (error) {
+            alert(error.message);
+        } finally {
+            setProcesandoCompra(false);
+        }
     };
 
     if (cargando) {
@@ -68,9 +91,7 @@ function Envio() {
             <div className="envio-confirmacion">
 
                 <div className="container">
-
-                    <div className="envio-confirmacion-contenido">
-
+                <div className="envio-confirmacion-contenido">
                         <Icono nombre="exclamation-triangle" />
 
                         <Texto
@@ -165,6 +186,7 @@ function Envio() {
 
                         <FormularioEnvio
                             onConfirmar={confirmarCompra}
+                            procesandoCompra={procesandoCompra}
                         />
 
                     </div>

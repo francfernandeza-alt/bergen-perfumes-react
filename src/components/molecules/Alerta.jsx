@@ -5,10 +5,10 @@ import Icono from "../atoms/Icono";
 import "../../styles/molecules/Alerta.css";
 
 const iconos = {
-    advertencia: "alert-triangle",
-    error: "alert-circle",
+    advertencia: "exclamation-triangle",
+    error: "exclamation-circle",
     exito: "check-circle",
-    informacion: "info"
+    informacion: "info-circle"
 };
 
 function Alerta({

@@ -39,6 +39,9 @@ function Login() {
             if (usuario.rol === "ADMIN") {
                 navigate("/admin", { replace: true });
 
+            } else if (usuario.rol === "VENDEDOR") {
+                navigate("/vendedor", { replace: true });
+
             } else if (usuario.rol === "CLIENTE") {
 
                 const destino = desde

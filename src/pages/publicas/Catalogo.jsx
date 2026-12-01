@@ -9,6 +9,7 @@ import Icono from "../../components/atoms/Icono";
 
 import { obtenerProductosAPI } from "../../services/productoService";
 import { useCarrito } from "../../context/CarritoContext.jsx";
+import { usePermisoCarrito } from "../../hooks/usePermisoCarrito.js";
 
 import "../../styles/pages/Catalogo.css";
 
@@ -19,6 +20,7 @@ function Catalogo() {
     const [searchParams] = useSearchParams();
 
     const { agregarAlCarrito } = useCarrito();
+    const puedeAgregarAlCarrito = usePermisoCarrito();
 
     const [productos, setProductos] = useState([]);
     const [cargando, setCargando] = useState(true);
@@ -138,7 +140,7 @@ function Catalogo() {
 
     const manejarAgregarAlCarrito = async (producto) => {
 
-        if (agregando) {
+        if (!puedeAgregarAlCarrito || agregando) {
             return;
         }
 
@@ -295,7 +297,11 @@ function Catalogo() {
                         <ListaProductos
                             productos={productosFiltrados}
                             onDetalle={verDetalle}
-                            onAgregar={manejarAgregarAlCarrito}
+                            onAgregar={
+                                puedeAgregarAlCarrito
+                                    ? manejarAgregarAlCarrito
+                                    : undefined
+                            }
                         />
 
                     )}

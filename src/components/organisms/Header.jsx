@@ -9,6 +9,7 @@ import Icono from "../atoms/Icono";
 
 import Buscador from "../molecules/Buscador";
 import EnlaceIcono from "../molecules/EnlaceIcono";
+import MenuCuenta from "../molecules/MenuCuenta";
 
 import { useAuth } from "../../context/AuthContext.jsx";
 
@@ -17,50 +18,42 @@ import "../../styles/organisms/Header.css";
 function Header() {
     const navigate = useNavigate();
 
-    const { usuario, cargando, salir } = useAuth();
+    const {
+        usuario,
+        cargando,
+        salir,
+        esAdmin,
+        esCliente
+    } = useAuth();
 
     const [menuAbierto, setMenuAbierto] = useState(false);
-    const [cuentaAbierta, setCuentaAbierta] = useState(false);
-    const [cerrandoSesion, setCerrandoSesion] = useState(false);
-    const [errorSesion, setErrorSesion] = useState("");
 
     const alternarMenu = () => {
         setMenuAbierto((anterior) => !anterior);
+    };
+
+    const manejarNavegacion = (ruta) => {
+        setMenuAbierto(false);
+        navigate(ruta);
     };
 
     const manejarBusqueda = (texto) => {
         const busqueda = texto.trim();
 
         if (busqueda === "") {
-            navigate("/catalogo");
+            manejarNavegacion("/catalogo");
             return;
         }
 
-        navigate(
+        manejarNavegacion(
             `/catalogo?buscar=${encodeURIComponent(busqueda)}`
         );
     };
 
     const manejarCierreSesion = async () => {
-        if (cerrandoSesion) {
-            return;
-        }
-
-        setErrorSesion("");
-        setCerrandoSesion(true);
-
-        try {
-            await salir();
-            setCuentaAbierta(false);
-            setMenuAbierto(false);
-            navigate("/", { replace: true });
-        } catch (error) {
-            setErrorSesion(
-                error.message || "No se pudo cerrar sesión."
-            );
-        } finally {
-            setCerrandoSesion(false);
-        }
+        await salir();
+        setMenuAbierto(false);
+        navigate("/", { replace: true });
     };
 
     return (
@@ -68,7 +61,7 @@ function Header() {
             <div className="header-contenido">
 
                 <Enlace
-                    href="/"
+                    to="/"
                     className="header-logo"
                     texto={
                         <Imagen
@@ -90,13 +83,13 @@ function Header() {
                 >
                     <Enlace
                         texto="Inicio"
-                        href="/"
+                        to="/"
                         className="header-enlace"
                     />
 
                     <Enlace
                         texto="Catálogo"
-                        href="/catalogo"
+                        to="/catalogo"
                         className="header-enlace"
                     />
                 </nav>
@@ -114,87 +107,23 @@ function Header() {
                         }`
                     }
                 >
-                    {cargando ? (
-                        <span className="header-cuenta-cargando">
-                            Verificando cuenta...
-                        </span>
-                    ) : usuario === null ? (
-                        <EnlaceIcono
-                            texto="Cuenta"
-                            icono="person"
-                            href="/login"
-                        />
-                    ) : (
-                        <div className="header-cuenta">
-
-                            <button
-                                type="button"
-                                className="header-cuenta-boton"
-                                onClick={() =>
-                                    setCuentaAbierta(
-                                        (anterior) => !anterior
-                                    )
-                                }
-                                aria-expanded={cuentaAbierta}
-                                aria-controls="header-menu-cuenta"
-                            >
-                                <Icono nombre="person-circle" />
-                                <span>Mi cuenta</span>
-                                <Icono nombre="chevron-down" />
-                            </button>
-
-                            {cuentaAbierta && (
-                                <div
-                                    id="header-menu-cuenta"
-                                    className="header-cuenta-menu"
-                                >
-                                    <span className="header-cuenta-correo">
-                                        {usuario.correo}
-                                    </span>
-
-                                    {usuario.rol === "ADMIN" && (
-                                        <button
-                                            type="button"
-                                            className="header-cuenta-opcion"
-                                            onClick={() => {
-                                                setCuentaAbierta(false);
-                                                navigate("/admin");
-                                            }}
-                                        >
-                                            Panel administrativo
-                                        </button>
-                                    )}
-
-                                    <button
-                                        type="button"
-                                        className="header-cuenta-opcion"
-                                        onClick={manejarCierreSesion}
-                                        disabled={cerrandoSesion}
-                                    >
-                                        {cerrandoSesion
-                                            ? "Cerrando sesión..."
-                                            : "Cerrar sesión"}
-                                    </button>
-
-                                    {errorSesion && (
-                                        <p
-                                            className="header-cuenta-error"
-                                            role="alert"
-                                        >
-                                            {errorSesion}
-                                        </p>
-                                    )}
-                                </div>
-                            )}
-
-                        </div>
-                    )}
-
-                    <EnlaceIcono
-                        texto="Carrito"
-                        icono="cart3"
-                        href="/carrito"
+                    <MenuCuenta
+                        key={usuario?.idUsuario ?? "invitado"}
+                        usuario={usuario}
+                        cargando={cargando}
+                        esAdmin={esAdmin}
+                        esCliente={esCliente}
+                        onNavegar={manejarNavegacion}
+                        onCerrarSesion={manejarCierreSesion}
                     />
+
+                    {!cargando && (usuario === null || esCliente) && (
+                        <EnlaceIcono
+                            texto="Carrito"
+                            icono="cart3"
+                            to="/carrito"
+                        />
+                    )}
                 </div>
 
                 <Boton

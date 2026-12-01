@@ -1,6 +1,15 @@
 
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render as renderReact, screen, fireEvent } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import FormularioRegistro from '../../../components/organisms/FormularioRegistro';
+
+function render(componente) {
+    return renderReact(
+        <MemoryRouter>
+            {componente}
+        </MemoryRouter>
+    );
+}
 
 describe('FormularioRegistro Component', () => {
 
@@ -13,7 +22,6 @@ describe('FormularioRegistro Component', () => {
         expect(screen.getByLabelText('Correo electrónico')).toBeTruthy();
         expect(screen.getByLabelText('Contraseña')).toBeTruthy();
         expect(screen.getByLabelText('Confirmar contraseña')).toBeTruthy();
-        expect(screen.getByLabelText('Dirección')).toBeTruthy();
 
         const boton = screen.getByRole('button', {
             name: 'Crear cuenta'

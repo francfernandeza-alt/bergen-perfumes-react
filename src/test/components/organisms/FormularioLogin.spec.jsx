@@ -1,6 +1,15 @@
 
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render as renderReact, screen, fireEvent } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import FormularioLogin from '../../../components/organisms/FormularioLogin';
+
+function render(componente) {
+    return renderReact(
+        <MemoryRouter>
+            {componente}
+        </MemoryRouter>
+    );
+}
 
 describe('FormularioLogin Component', () => {
 

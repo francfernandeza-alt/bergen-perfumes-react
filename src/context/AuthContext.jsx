@@ -3,8 +3,11 @@ import {
     createContext,
     useContext,
     useEffect,
+    useRef,
     useState
 } from "react";
+
+import { useLocation } from "react-router-dom";
 
 import {
     iniciarSesion,
@@ -18,6 +21,8 @@ export function AuthProvider({ children }) {
 
     const [usuario, setUsuario] = useState(null);
     const [cargando, setCargando] = useState(true);
+    const { pathname } = useLocation();
+    const rutaAnterior = useRef(pathname);
 
     useEffect(() => {
         let activo = true;
@@ -48,6 +53,70 @@ export function AuthProvider({ children }) {
         };
     }, []);
 
+
+    // Verificar la sesión al cambiar de página
+    useEffect(() => {
+
+        if (rutaAnterior.current === pathname) {
+            return;
+        }
+
+        rutaAnterior.current = pathname;
+
+        // Los invitados no necesitan verificar su sesión
+        if (usuario === null) {
+            return;
+        }
+
+        let activo = true;
+
+        async function comprobarSesion() {
+
+            try {
+                const sesion = await obtenerSesionActual();
+
+                if (!activo) {
+                    return;
+                }
+
+                setUsuario((actual) => {
+
+                    // Evitar modificar una sesión que haya cambiado
+                    if (actual !== usuario) {
+                        return actual;
+                    }
+
+                    if (sesion === null) {
+                        return null;
+                    }
+
+                    if (
+                        sesion.idUsuario !== actual.idUsuario ||
+                        sesion.rol !== actual.rol
+                    ) {
+                        return sesion;
+                    }
+
+                    return actual;
+                });
+
+            } catch (error) {
+                console.error(
+                    "Error al comprobar la sesión:",
+                    error
+                );
+            }
+        }
+
+        comprobarSesion();
+
+        return () => {
+            activo = false;
+        };
+
+    }, [pathname, usuario]);
+
+
     async function ingresar(correo, contrasena) {
         const usuarioAutenticado = await iniciarSesion(
             correo,
@@ -60,14 +129,46 @@ export function AuthProvider({ children }) {
     }
 
     async function salir() {
-        await cerrarSesionActual();
+
+        try {
+            await cerrarSesionActual();
+
+        } catch (error) {
+
+            const sesion = await obtenerSesionActual()
+                .catch(() => undefined);
+
+            if (sesion !== null) {
+                throw error;
+            }
+        }
+
         setUsuario(null);
+    }
+
+    // Rol del usuario autenticado
+    const rol = usuario?.rol ?? null;
+
+    // Identificación de perfiles
+    const esAdmin = rol === "ADMIN";
+    const esVendedor = rol === "VENDEDOR";
+    const esCliente = rol === "CLIENTE";
+
+    // Comprobar uno o varios roles permitidos
+    function tieneRol(...rolesPermitidos) {
+        return rol !== null
+            && rolesPermitidos.includes(rol);
     }
 
     const valor = {
         usuario,
         cargando,
         autenticado: usuario !== null,
+        rol,
+        esAdmin,
+        esVendedor,
+        esCliente,
+        tieneRol,
         ingresar,
         salir
     };

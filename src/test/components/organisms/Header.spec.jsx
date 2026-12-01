@@ -1,7 +1,9 @@
 
 import { render, screen, fireEvent } from '@testing-library/react';
-import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
+
 import Header from '../../../components/organisms/Header';
+import { AuthProvider } from '../../../context/AuthContext.jsx';
 
 function MostrarUbicacion() {
     const location = useLocation();
@@ -15,18 +17,31 @@ function MostrarUbicacion() {
 
 describe('Header Component', () => {
 
-    const renderHeader = () => {
-        return render(
-            <MemoryRouter initialEntries={['/']}>
-                <Header />
+    beforeEach(() => {
+        spyOn(window, 'fetch').and.callFake(async () => {
+            return new Response(null, {
+                status: 401
+            });
+        });
+    });
 
-                <MostrarUbicacion />
+    const renderHeader = async () => {
+        const resultado = render(
+            <MemoryRouter initialEntries={['/']}>
+                <AuthProvider>
+                    <Header />
+                    <MostrarUbicacion />
+                </AuthProvider>
             </MemoryRouter>
         );
+
+        await screen.findByText('Cuenta');
+
+        return resultado;
     };
 
-    it('renderiza correctamente el logo y los enlaces de navegación', () => {
-        renderHeader();
+    it('renderiza correctamente el logo y los enlaces de navegación', async () => {
+        await renderHeader();
 
         const logo = screen.getByAltText('Bergen Perfumes');
         const inicio = screen.getByText('Inicio');
@@ -37,8 +52,8 @@ describe('Header Component', () => {
         expect(catalogo.getAttribute('href')).toBe('/catalogo');
     });
 
-    it('abre y cierra el menú de navegación', () => {
-        const { container } = renderHeader();
+    it('abre y cierra el menú de navegación', async () => {
+        const { container } = await renderHeader();
 
         const botonMenu = container.querySelector('.header-boton-menu');
         const navegacion = container.querySelector('.header-navegacion');
@@ -69,8 +84,8 @@ describe('Header Component', () => {
         ).toBe(false);
     });
 
-    it('navega al catálogo al buscar un producto', () => {
-        const { container } = renderHeader();
+    it('navega al catálogo al buscar un producto', async () => {
+        const { container } = await renderHeader();
 
         const buscador = container.querySelector('.header-buscador input');
 
@@ -85,6 +100,18 @@ describe('Header Component', () => {
         expect(
             screen.getByTestId('ubicacion').textContent
         ).toBe('/catalogo?buscar=Polo%20Blue');
+    });
+
+    it('permite navegar al catálogo mediante React Router', async () => {
+        await renderHeader();
+
+        fireEvent.click(
+            screen.getByText('Catálogo')
+        );
+
+        expect(
+            screen.getByTestId('ubicacion').textContent
+        ).toBe('/catalogo');
     });
 
 });

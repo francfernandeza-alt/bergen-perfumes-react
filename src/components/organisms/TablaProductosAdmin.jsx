@@ -4,12 +4,9 @@ import Boton from "../atoms/Boton";
 import Icono from "../atoms/Icono";
 import Texto from "../atoms/Texto";
 import Mensaje from "../atoms/Mensaje";
+import { formatearPrecio } from "../../scripts/formato/moneda";
 
 import "../../styles/organisms/TablaProductosAdmin.css";
-
-function formatearPrecio(valor) {
-    return `$${Number(valor).toLocaleString("es-CL")}`;
-}
 
 function TablaProductosAdmin({
     productos = [],

@@ -1,4 +1,7 @@
+
 import Texto from "../atoms/Texto";
+import { formatearPrecio } from "../../scripts/formato/moneda";
+
 import "../../styles/molecules/PrecioProducto.css";
 
 function PrecioProducto({
@@ -11,14 +14,14 @@ function PrecioProducto({
             {precioAnterior != null && precioAnterior > precio && (
                 <Texto
                     etiqueta="span"
-                    contenido={`$${precioAnterior.toLocaleString("es-CL")}`}
+                    contenido={formatearPrecio(precioAnterior)}
                     className="precio-anterior"
                 />
             )}
 
             <Texto
                 etiqueta="span"
-                contenido={`$${precio.toLocaleString("es-CL")}`}
+                contenido={formatearPrecio(precio)}
                 className="precio-actual"
             />
 

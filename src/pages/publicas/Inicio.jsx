@@ -7,6 +7,7 @@ import Icono from "../../components/atoms/Icono";
 
 import { obtenerProductosAPI } from "../../services/productoService";
 import { useCarrito } from "../../context/CarritoContext";
+import { usePermisoCarrito } from "../../hooks/usePermisoCarrito.js";
 
 import "../../styles/pages/Inicio.css";
 
@@ -15,6 +16,7 @@ function Inicio() {
     const navigate = useNavigate();
 
     const { agregarAlCarrito } = useCarrito();
+    const puedeAgregarAlCarrito = usePermisoCarrito();
 
     const [productos, setProductos] = useState([]);
     const [cargando, setCargando] = useState(true);
@@ -74,7 +76,7 @@ function Inicio() {
     // Agregar producto mediante el contexto del carrito
     const manejarAgregarAlCarrito = async (producto) => {
 
-        if (agregando) {
+        if (!puedeAgregarAlCarrito || agregando) {
             return;
         }
 
@@ -192,7 +194,11 @@ function Inicio() {
                         <ListaProductos
                             productos={productosDestacados}
                             onDetalle={verDetalle}
-                            onAgregar={manejarAgregarAlCarrito}
+                            onAgregar={
+                                puedeAgregarAlCarrito
+                                    ? manejarAgregarAlCarrito
+                                    : undefined
+                            }
                         />
 
                     )}

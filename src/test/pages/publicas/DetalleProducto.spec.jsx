@@ -1,156 +1,154 @@
+import { screen, fireEvent, waitFor } from "@testing-library/react";
+import { Routes, Route } from "react-router-dom";
 
-import { render, screen, fireEvent, within } from '@testing-library/react';
-import { MemoryRouter, Routes, Route } from 'react-router-dom';
-
-import DetalleProducto from '../../../pages/publicas/DetalleProducto';
-
-import {
-    agregarProducto,
-    obtenerProductos
-} from '../../../scripts/storage/storage';
+import DetalleProducto from "../../../pages/publicas/DetalleProducto";
 
 import {
     obtenerCarrito
-} from '../../../scripts/storage/carritoStorage';
+} from "../../../scripts/storage/carritoStorage";
 
-describe('DetalleProducto Component', () => {
+import {
+    renderConContextos,
+    respuestaJSON,
+    aislarStorage
+} from "../../helpers/renderConContextos.jsx";
+
+describe("DetalleProducto Component", () => {
+
+    aislarStorage();
 
     const productoEjemplo = {
-        nombre: 'Perfume Prueba Detalle',
-        descripcion: 'Fragancia de prueba',
-        imagen: '/imagenes/perfume-prueba.webp',
-        precio: 64,
-        precioAnterior: 80,
-        stock: 5
-    };
-
-    let respaldoStorage;
-
-    beforeEach(() => {
-        respaldoStorage = {};
-
-        for (let i = 0; i < localStorage.length; i++) {
-            const clave = localStorage.key(i);
-            respaldoStorage[clave] = localStorage.getItem(clave);
-        }
-
-        localStorage.clear();
-    });
-
-    afterEach(() => {
-        localStorage.clear();
-
-        Object.keys(respaldoStorage).forEach((clave) => {
-            localStorage.setItem(clave, respaldoStorage[clave]);
-        });
-    });
-
-    const prepararProducto = () => {
-        agregarProducto(productoEjemplo);
-
-        const productoGuardado = obtenerProductos().find(
-            (producto) => producto.nombre === productoEjemplo.nombre
-        );
-
-        expect(productoGuardado).toBeDefined();
-
-        return productoGuardado;
+        idProducto: 1,
+        nombre: "Perfume Prueba Detalle",
+        descripcion: "Fragancia de prueba",
+        imagenPrincipal: "/imagenes/perfume-prueba.webp",
+        precio: 80000,
+        precioOferta: 64000,
+        stock: 5,
+        nombreMarca: "Marca de prueba",
+        nombreCategoria: "Masculino",
+        destacado: true,
+        activo: true
     };
 
     const renderDetalle = (id) => {
-        return render(
-            <MemoryRouter initialEntries={['/producto/' + id]}>
-                <Routes>
-                    <Route
-                        path="/producto/:id"
-                        element={<DetalleProducto />}
-                    />
-                </Routes>
-            </MemoryRouter>
+
+        return renderConContextos(
+            <Routes>
+                <Route
+                    path="/producto/:id"
+                    element={<DetalleProducto />}
+                />
+            </Routes>,
+            {
+                ruta: `/producto/${id}`,
+
+                responderAPI: ({ ruta, metodo }) => {
+
+                    if (
+                        metodo === "GET" &&
+                        ruta === "/api/v2/productos/1"
+                    ) {
+                        return respuestaJSON(productoEjemplo);
+                    }
+
+                    if (
+                        metodo === "GET" &&
+                        ruta.startsWith("/api/v2/productos/")
+                    ) {
+                        return new Response(null, { status: 404 });
+                    }
+                }
+            }
         );
     };
 
+    it("muestra un mensaje cuando el producto no existe", async () => {
 
-    it('muestra un mensaje cuando el producto no existe', () => {
-        renderDetalle('producto-inexistente-999999');
+        await renderDetalle(999999);
 
         expect(
-            screen.getByText('Producto no encontrado')
+            await screen.findByText("Producto no encontrado")
         ).toBeTruthy();
 
         expect(
-            screen.getByText('El perfume que buscas no está disponible.')
+            screen.getByText(
+                "El perfume que buscas no está disponible."
+            )
         ).toBeTruthy();
 
-        const enlace = screen.getByRole('link', {
-            name: 'Volver al catálogo'
+        const enlace = screen.getByRole("link", {
+            name: "Volver al catálogo"
         });
 
-        expect(enlace.getAttribute('href')).toBe('/catalogo');
+        expect(enlace.getAttribute("href")).toBe("/catalogo");
     });
 
+    it("muestra correctamente la información del producto", async () => {
 
-    it('muestra correctamente la información del producto', () => {
-        const producto = prepararProducto();
-
-        renderDetalle(producto.id);
+        await renderDetalle(1);
 
         expect(
-            screen.getByText('Perfume Prueba Detalle')
+            await screen.findByText("Perfume Prueba Detalle")
         ).toBeTruthy();
 
         expect(
-            screen.getByText('Fragancia de prueba')
+            screen.getByText("Fragancia de prueba")
         ).toBeTruthy();
 
         expect(
-            screen.getByText('Stock disponible: 5')
+            screen.getByText("Stock disponible: 5")
         ).toBeTruthy();
 
-        const imagen = screen.getByAltText('Perfume Prueba Detalle');
+        const imagen = screen.getByAltText(
+            "Perfume Prueba Detalle"
+        );
 
-        expect(imagen.getAttribute('src')).toBe(
-            '/imagenes/perfume-prueba.webp'
+        expect(imagen.getAttribute("src")).toBe(
+            "/imagenes/perfume-prueba.webp"
         );
 
         expect(
-            screen.getByRole('button', {
-                name: 'Agregar al carrito'
+            screen.getByRole("button", {
+                name: "Agregar al carrito"
             })
         ).toBeTruthy();
     });
 
+    it("permite modificar la cantidad y agregar el producto al carrito", async () => {
 
-    it('permite modificar la cantidad y agregar el producto al carrito', () => {
-        const producto = prepararProducto();
+        const mockAlert = spyOn(window, "alert");
 
-        const mockAlert = spyOn(window, 'alert');
+        await renderDetalle(1);
 
-        const { container } = renderDetalle(producto.id);
-
-        const control = container.querySelector(
-            '.detalle-acciones'
-        );
-
-        const botonesCantidad = within(control).getAllByRole('button');
-
-        fireEvent.click(botonesCantidad[1]);
+        await screen.findByText("Perfume Prueba Detalle");
 
         fireEvent.click(
-            screen.getByRole('button', {
-                name: 'Agregar al carrito'
+            screen.getByRole("button", {
+                name: "Aumentar cantidad"
             })
         );
+
+        fireEvent.click(
+            screen.getByRole("button", {
+                name: "Agregar al carrito"
+            })
+        );
+
+        await waitFor(() => {
+            if (!mockAlert.calls.any()) {
+                throw new Error("Esperando que termine la operación del carrito.");
+            }
+        });
 
         const carrito = obtenerCarrito();
 
         expect(carrito.length).toBe(1);
-        expect(carrito[0].id).toBe(producto.id);
-        expect(carrito[0].cantidad).toBe(2);
+        expect(carrito[0]?.id).toBe(1);
+        expect(carrito[0]?.cantidad).toBe(2);
 
         expect(mockAlert).toHaveBeenCalledWith(
-            '2 unidad(es) de Perfume Prueba Detalle agregada(s) al carrito.'
+            "2 unidad(es) de Perfume Prueba Detalle agregada(s) al carrito."
         );
     });
-
 });

@@ -1,83 +1,85 @@
+import { screen, fireEvent } from "@testing-library/react";
+import { Routes, Route } from "react-router-dom";
 
-import { render, screen, fireEvent } from '@testing-library/react';
-import { MemoryRouter, Routes, Route } from 'react-router-dom';
-import LayoutAdmin from '../../../components/templates/LayoutAdmin';
+import LayoutAdmin from "../../../components/templates/LayoutAdmin";
 
-describe('LayoutAdmin Component', () => {
+import {
+    renderConContextos,
+    aislarStorage
+} from "../../helpers/renderConContextos.jsx";
 
-    const renderLayout = (ruta = '/admin') => {
-        return render(
-            <MemoryRouter initialEntries={[ruta]}>
-                <Routes>
-                    <Route path="/admin" element={<LayoutAdmin />}>
-                        <Route
-                            index
-                            element={<div>Contenido Dashboard</div>}
-                        />
-                        <Route
-                            path="productos"
-                            element={<div>Contenido Productos</div>}
-                        />
-                    </Route>
-                </Routes>
-            </MemoryRouter>
+describe("LayoutAdmin Component", () => {
+
+    aislarStorage();
+
+    const usuarioAdmin = {
+        idUsuario: 1,
+        correo: "admin@bergen.com",
+        rol: "ADMIN"
+    };
+
+    const renderLayout = (ruta = "/admin") => {
+        return renderConContextos(
+            <Routes>
+                <Route path="/admin" element={<LayoutAdmin />}>
+                    <Route
+                        index
+                        element={<div>Contenido Dashboard</div>}
+                    />
+                    <Route
+                        path="productos"
+                        element={<div>Contenido Productos</div>}
+                    />
+                </Route>
+            </Routes>,
+            {
+                ruta,
+                usuario: usuarioAdmin
+            }
         );
     };
 
+    it("renderiza correctamente el panel administrativo", async () => {
+        await renderLayout();
 
-    it('renderiza correctamente el panel administrativo', () => {
-        renderLayout();
-
-        const logo = screen.getByText('BERGEN PERFUMES');
-        const titulo = screen.getByText('Panel de administración');
-        const dashboard = screen.getByText('Dashboard');
-        const productos = screen.getByText('Productos');
-
-        expect(logo).toBeTruthy();
-        expect(titulo).toBeTruthy();
-        expect(dashboard).toBeTruthy();
-        expect(productos).toBeTruthy();
+        expect(screen.getByText("BERGEN PERFUMES")).toBeTruthy();
+        expect(screen.getByText("Panel de administración")).toBeTruthy();
+        expect(screen.getByText("Dashboard")).toBeTruthy();
+        expect(screen.getByText("Productos")).toBeTruthy();
     });
 
+    it("marca como activa la sección de productos", async () => {
+        await renderLayout("/admin/productos");
 
-    it('marca como activa la sección de productos', () => {
-        const { container } = renderLayout('/admin/productos');
+        const enlaceProductos = screen.getByRole("link", {
+            name: "Productos"
+        });
 
-        const enlaceProductos = container.querySelector(
-            'a[href="/admin/productos"]'
-        );
+        const enlaceDashboard = screen.getByRole("link", {
+            name: "Dashboard"
+        });
 
-        const enlaceDashboard = container.querySelector(
-            'a[href="/admin"]'
-        );
+        expect(enlaceProductos.classList.contains("activo")).toBe(true);
+        expect(enlaceDashboard.classList.contains("activo")).toBe(false);
 
-        expect(enlaceProductos.classList.contains('activo')).toBe(true);
-        expect(enlaceDashboard.classList.contains('activo')).toBe(false);
-
-        expect(screen.getByText('Contenido Productos')).toBeTruthy();
+        expect(screen.getByText("Contenido Productos")).toBeTruthy();
     });
 
+    it("permite navegar entre Dashboard y Productos", async () => {
+        await renderLayout();
 
-    it('permite navegar entre Dashboard y Productos', async () => {
-        const { container } = renderLayout();
+        const enlaceProductos = screen.getByRole("link", {
+            name: "Productos"
+        });
 
-        const enlaceProductos = container.querySelector(
-            'a[href="/admin/productos"]'
-        );
-
-        expect(screen.getByText('Contenido Dashboard')).toBeTruthy();
+        expect(screen.getByText("Contenido Dashboard")).toBeTruthy();
 
         fireEvent.click(enlaceProductos);
 
-        const contenido = await screen.findByText('Contenido Productos');
+        expect(await screen.findByText("Contenido Productos")).toBeTruthy();
 
-        expect(contenido).toBeTruthy();
+        expect(enlaceProductos.classList.contains("activo")).toBe(true);
 
-        expect(
-            enlaceProductos.classList.contains('activo')
-        ).toBe(true);
-
-        expect(screen.queryByText('Contenido Dashboard')).toBeNull();
+        expect(screen.queryByText("Contenido Dashboard")).toBeNull();
     });
-
 });

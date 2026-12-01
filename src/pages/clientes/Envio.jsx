@@ -2,42 +2,113 @@
 import { Link } from "react-router-dom";
 
 import FormularioEnvio from "../../components/organisms/FormularioEnvio";
-import ResumenCompra from "../../components/organisms/ResumenCompra";
-
+import ResumenPedido from "../../components/organisms/ResumenPedido";
 import Texto from "../../components/atoms/Texto";
 import Icono from "../../components/atoms/Icono";
-
+import { useState } from "react";
 import { useCarrito } from "../../context/CarritoContext.jsx";
-
+import { crearPedidoAPI } from "../../services/checkoutService.js";
 import "../../styles/pages/Envio.css";
 
 function Envio() {
 
+    const [procesandoCompra, setProcesandoCompra] = useState(false);
+    const [pedidoConfirmado, setPedidoConfirmado] = useState(null);
+    const [costoEnvio, setCostoEnvio] = useState(null);
     const {
         productos,
         cargando,
-        error
+        error,
+        cargarCarrito
     } = useCarrito();
 
-    const confirmarCompra = (datosEnvio) => {
+    // Registrar el pedido y actualizar el carrito.
+    const confirmarCompra = async (datosPedido) => {
 
         if (productos.length === 0) {
             alert("Tu carrito está vacío.");
             return;
         }
 
-        console.log(
-            "Datos de envío validados:",
-            datosEnvio
-        );
+        if (procesandoCompra || pedidoConfirmado) {
+            return;
+        }
 
-        alert(
-            "Los datos de envío se validaron correctamente. " +
-            "La confirmación del pedido estará disponible " +
-            "cuando integremos el backend de pedidos."
-        );
+        setProcesandoCompra(true);
+
+        try {
+            const pedido = await crearPedidoAPI(datosPedido);
+
+            setPedidoConfirmado(pedido);
+
+            try {
+                await cargarCarrito();
+            } catch {
+                alert(
+                    "Tu pedido fue registrado, pero no pudimos actualizar " +
+                    "la información del carrito. Recarga la página."
+                );
+            }
+
+        } catch (error) {
+            alert(error.message);
+        } finally {
+            setProcesandoCompra(false);
+        }
     };
+    // Mostrar la confirmación del pedido registrado.
+    if (pedidoConfirmado) {
+        return (
+            <div className="envio-confirmacion">
+                <div className="container">
+                    <div className="envio-confirmacion-contenido">
 
+                        <Icono nombre="check-circle" />
+
+                        <Texto
+                            etiqueta="h1"
+                            contenido="¡Pedido registrado correctamente!"
+                        />
+
+                        <Texto
+                            contenido={`Pedido #${pedidoConfirmado.idPedido}`}
+                        />
+
+                        <Texto
+                            contenido={`Estado: ${pedidoConfirmado.estado}`}
+                        />
+
+                        <Texto
+                            contenido={`Método de pago: ${pedidoConfirmado.metodoPago}`}
+                        />
+
+                        <Texto
+                            contenido={`Método de envío: ${pedidoConfirmado.metodoEnvio}`}
+                        />
+
+                        <Texto
+                            contenido={`Total: $${Number(pedidoConfirmado.total).toLocaleString("es-CL")}`}
+                        />
+
+                        <Link
+                            to={`/mis-pedidos/${pedidoConfirmado.idPedido}`}
+                            className="envio-boton-volver"
+                        >
+                            Ver mi pedido
+                        </Link>
+
+                        <Link
+                            to="/catalogo"
+                            className="envio-boton-volver"
+                        >
+                            Continuar comprando
+                        </Link>
+
+                    </div>
+                </div>
+            </div>
+        );
+    }
     if (cargando) {
         return (
             <div className="envio-confirmacion">
@@ -165,15 +236,17 @@ function Envio() {
 
                         <FormularioEnvio
                             onConfirmar={confirmarCompra}
+                            procesandoCompra={procesandoCompra}
+                            onCambioCostoEnvio={setCostoEnvio}
                         />
 
                     </div>
 
                     <div className="envio-resumen">
 
-                        <ResumenCompra
+                        <ResumenPedido
                             productos={productos}
-                            mostrarBoton={false}
+                            costoEnvio={costoEnvio}
                         />
 
                     </div>

@@ -20,7 +20,11 @@ import "../../styles/organisms/FormularioEnvio.css";
 
 
 
-function FormularioEnvio({ onConfirmar, procesandoCompra = false }) {
+function FormularioEnvio({
+    onConfirmar,
+    procesandoCompra,
+    onCambioCostoEnvio
+}) {
 
     const [datos, setDatos] = useState({
         nombre: "",
@@ -154,12 +158,21 @@ function FormularioEnvio({ onConfirmar, procesandoCompra = false }) {
     }, [datos.region]);
     const manejarCambio = (evento) => {
 
-        const { name, value } = evento.target;
+    const { name, value } = evento.target;
 
         setDatos((anteriores) => ({
             ...anteriores,
             [name]: value
         }));
+
+        // Actualizar el costo del método de envío seleccionado.
+        if (name === "metodoEnvio") {
+            const metodoSeleccionado = metodosEnvio.find(
+                (metodo) => String(metodo.idMetodoEnvio) === value
+            );
+
+            onCambioCostoEnvio?.(metodoSeleccionado?.costo ?? null);
+        }
     };
 
     // Seleccionar una dirección guardada del cliente.

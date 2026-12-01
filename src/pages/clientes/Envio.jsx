@@ -2,8 +2,7 @@
 import { Link } from "react-router-dom";
 
 import FormularioEnvio from "../../components/organisms/FormularioEnvio";
-import ResumenCompra from "../../components/organisms/ResumenCompra";
-
+import ResumenPedido from "../../components/organisms/ResumenPedido";
 import Texto from "../../components/atoms/Texto";
 import Icono from "../../components/atoms/Icono";
 import { useState } from "react";
@@ -14,7 +13,8 @@ import "../../styles/pages/Envio.css";
 function Envio() {
 
     const [procesandoCompra, setProcesandoCompra] = useState(false);
-
+    const [pedidoConfirmado, setPedidoConfirmado] = useState(null);
+    const [costoEnvio, setCostoEnvio] = useState(null);
     const {
         productos,
         cargando,
@@ -22,6 +22,7 @@ function Envio() {
         cargarCarrito
     } = useCarrito();
 
+    // Registrar el pedido y actualizar el carrito.
     const confirmarCompra = async (datosPedido) => {
 
         if (productos.length === 0) {
@@ -29,7 +30,7 @@ function Envio() {
             return;
         }
 
-        if (procesandoCompra) {
+        if (procesandoCompra || pedidoConfirmado) {
             return;
         }
 
@@ -38,12 +39,7 @@ function Envio() {
         try {
             const pedido = await crearPedidoAPI(datosPedido);
 
-            alert(
-                `¡Compra realizada correctamente!\n\n` +
-                `Pedido: #${pedido.idPedido}\n` +
-                `Estado: ${pedido.estado}\n` +
-                `Total: $${Number(pedido.total).toLocaleString("es-CL")}`
-            );
+            setPedidoConfirmado(pedido);
 
             try {
                 await cargarCarrito();
@@ -60,7 +56,59 @@ function Envio() {
             setProcesandoCompra(false);
         }
     };
+    // Mostrar la confirmación del pedido registrado.
+    if (pedidoConfirmado) {
+        return (
+            <div className="envio-confirmacion">
+                <div className="container">
+                    <div className="envio-confirmacion-contenido">
 
+                        <Icono nombre="check-circle" />
+
+                        <Texto
+                            etiqueta="h1"
+                            contenido="¡Pedido registrado correctamente!"
+                        />
+
+                        <Texto
+                            contenido={`Pedido #${pedidoConfirmado.idPedido}`}
+                        />
+
+                        <Texto
+                            contenido={`Estado: ${pedidoConfirmado.estado}`}
+                        />
+
+                        <Texto
+                            contenido={`Método de pago: ${pedidoConfirmado.metodoPago}`}
+                        />
+
+                        <Texto
+                            contenido={`Método de envío: ${pedidoConfirmado.metodoEnvio}`}
+                        />
+
+                        <Texto
+                            contenido={`Total: $${Number(pedidoConfirmado.total).toLocaleString("es-CL")}`}
+                        />
+
+                        <Link
+                            to={`/mis-pedidos/${pedidoConfirmado.idPedido}`}
+                            className="envio-boton-volver"
+                        >
+                            Ver mi pedido
+                        </Link>
+
+                        <Link
+                            to="/catalogo"
+                            className="envio-boton-volver"
+                        >
+                            Continuar comprando
+                        </Link>
+
+                    </div>
+                </div>
+            </div>
+        );
+    }
     if (cargando) {
         return (
             <div className="envio-confirmacion">
@@ -189,15 +237,16 @@ function Envio() {
                         <FormularioEnvio
                             onConfirmar={confirmarCompra}
                             procesandoCompra={procesandoCompra}
+                            onCambioCostoEnvio={setCostoEnvio}
                         />
 
                     </div>
 
                     <div className="envio-resumen">
 
-                        <ResumenCompra
+                        <ResumenPedido
                             productos={productos}
-                            mostrarBoton={false}
+                            costoEnvio={costoEnvio}
                         />
 
                     </div>

@@ -1,185 +1,157 @@
+import { screen, fireEvent, within } from "@testing-library/react";
+import { Routes, Route } from "react-router-dom";
 
-import { render, screen, fireEvent, within } from '@testing-library/react';
-import { MemoryRouter, Routes, Route } from 'react-router-dom';
+import Inicio from "../../../pages/publicas/Inicio";
 
-import Inicio from '../../../pages/publicas/Inicio';
+import {
+    renderConContextos,
+    respuestaJSON,
+    aislarStorage
+} from "../../helpers/renderConContextos.jsx";
 
-describe('Inicio Component', () => {
+describe("Inicio Component", () => {
 
-    const productosEjemplo = [
-        {
-            id: 1,
-            nombre: 'Perfume Uno',
-            descripcion: 'Fragancia uno',
-            imagen: '/imagenes/uno.webp',
-            precio: 64,
-            stock: 10
-        },
-        {
-            id: 2,
-            nombre: 'Perfume Dos',
-            descripcion: 'Fragancia dos',
-            imagen: '/imagenes/dos.webp',
-            precio: 50,
-            stock: 10
-        },
-        {
-            id: 3,
-            nombre: 'Perfume Tres',
-            descripcion: 'Fragancia tres',
-            imagen: '/imagenes/tres.webp',
-            precio: 70,
-            stock: 10
-        },
-        {
-            id: 4,
-            nombre: 'Perfume Cuatro',
-            descripcion: 'Fragancia cuatro',
-            imagen: '/imagenes/cuatro.webp',
-            precio: 80,
-            stock: 10
-        },
-        {
-            id: 5,
-            nombre: 'Perfume Cinco',
-            descripcion: 'Fragancia cinco',
-            imagen: '/imagenes/cinco.webp',
-            precio: 90,
-            stock: 10
-        },
-        {
-            id: 6,
-            nombre: 'Perfume Seis',
-            descripcion: 'Fragancia seis',
-            imagen: '/imagenes/seis.webp',
-            precio: 100,
-            stock: 10
-        }
+    aislarStorage();
+
+    const nombres = [
+        "Uno",
+        "Dos",
+        "Tres",
+        "Cuatro",
+        "Cinco",
+        "Seis"
     ];
 
-    let respaldoStorage;
-
-    beforeEach(() => {
-        respaldoStorage = {};
-
-        for (let i = 0; i < localStorage.length; i++) {
-            const clave = localStorage.key(i);
-            respaldoStorage[clave] = localStorage.getItem(clave);
-        }
-
-        localStorage.clear();
-    });
-
-    afterEach(() => {
-        localStorage.clear();
-
-        Object.keys(respaldoStorage).forEach((clave) => {
-            localStorage.setItem(clave, respaldoStorage[clave]);
-        });
-    });
-
-    const prepararProductos = () => {
-        localStorage.setItem(
-            'bergen_productos',
-            JSON.stringify(productosEjemplo)
-        );
-    };
+    const productosEjemplo = nombres.map((nombre, indice) => ({
+        idProducto: indice + 1,
+        nombre: `Perfume ${nombre}`,
+        descripcion: `Fragancia ${nombre.toLowerCase()}`,
+        imagenPrincipal: `/imagenes/${nombre.toLowerCase()}.webp`,
+        precio: 60000 + indice * 10000,
+        precioOferta: null,
+        stock: 10,
+        nombreMarca: "Marca de prueba",
+        nombreCategoria: "Masculino",
+        destacado: true,
+        activo: true
+    }));
 
     const renderInicio = () => {
-        return render(
-            <MemoryRouter initialEntries={['/']}>
-                <Routes>
-                    <Route path="/" element={<Inicio />} />
 
-                    <Route
-                        path="/catalogo"
-                        element={<h1>Catálogo de prueba</h1>}
-                    />
+        return renderConContextos(
+            <Routes>
+                <Route
+                    path="/"
+                    element={<Inicio />}
+                />
 
-                    <Route
-                        path="/producto/:id"
-                        element={<h1>Detalle de producto de prueba</h1>}
-                    />
-                </Routes>
-            </MemoryRouter>
+                <Route
+                    path="/catalogo"
+                    element={<h1>Catálogo de prueba</h1>}
+                />
+
+                <Route
+                    path="/producto/:id"
+                    element={<h1>Detalle de producto de prueba</h1>}
+                />
+            </Routes>,
+            {
+                ruta: "/",
+
+                responderAPI: ({ ruta, metodo }) => {
+
+                    if (
+                        metodo === "GET" &&
+                        ruta === "/api/v2/productos"
+                    ) {
+                        return respuestaJSON(productosEjemplo);
+                    }
+                }
+            }
         );
     };
 
-    it('renderiza correctamente la página de inicio', () => {
-        renderInicio();
+    it("renderiza correctamente la página de inicio", async () => {
+
+        await renderInicio();
 
         expect(
-            screen.getByText('BIENVENIDO A BERGEN PERFUMES')
+            screen.getByText("BIENVENIDO A BERGEN PERFUMES")
         ).toBeTruthy();
 
         expect(
-            screen.getByText('Encuentra tu próxima fragancia')
+            screen.getByText("Encuentra tu próxima fragancia")
         ).toBeTruthy();
 
         expect(
-            screen.getByText('Perfumes destacados')
+            screen.getByText("Perfumes destacados")
         ).toBeTruthy();
 
         expect(
-            screen.getByText('Descubre toda nuestra colección')
+            screen.getByText("Descubre toda nuestra colección")
+        ).toBeTruthy();
+
+        expect(
+            await screen.findByText("Perfume Uno")
         ).toBeTruthy();
     });
 
-    it('muestra solamente los primeros cuatro perfumes destacados', () => {
-        prepararProductos();
+    it("muestra solamente los primeros cuatro perfumes destacados", async () => {
 
-        renderInicio();
+        await renderInicio();
+
+        await screen.findByText("Perfume Uno");
 
         const seccion = screen.getByText(
-            'Perfumes destacados'
-        ).closest('section');
+            "Perfumes destacados"
+        ).closest("section");
 
         const tarjetas = seccion.querySelectorAll(
-            '.tarjeta-producto'
+            ".tarjeta-producto"
         );
 
         expect(tarjetas.length).toBe(4);
 
         expect(
-            within(seccion).getByText('Perfume Uno')
+            within(seccion).getByText("Perfume Uno")
         ).toBeTruthy();
 
         expect(
-            within(seccion).getByText('Perfume Cuatro')
+            within(seccion).getByText("Perfume Cuatro")
         ).toBeTruthy();
 
         expect(
-            within(seccion).queryByText('Perfume Cinco')
+            within(seccion).queryByText("Perfume Cinco")
         ).toBeNull();
 
         expect(
-            within(seccion).queryByText('Perfume Seis')
+            within(seccion).queryByText("Perfume Seis")
         ).toBeNull();
     });
 
-    it('permite navegar al detalle de un perfume destacado', () => {
-        prepararProductos();
+    it("permite navegar al detalle de un perfume destacado", async () => {
 
-        renderInicio();
+        await renderInicio();
 
-        const tarjeta = screen.getByText(
-            'Perfume Uno'
-        ).closest('article');
+        const producto = await screen.findByText("Perfume Uno");
+
+        const tarjeta = producto.closest("article");
 
         const botonDetalle = within(tarjeta).getByRole(
-            'button',
-            { name: /detalle/i }
+            "button",
+            {
+                name: /detalle/i
+            }
         );
 
         fireEvent.click(botonDetalle);
 
         expect(
-            screen.getByText('Detalle de producto de prueba')
+            await screen.findByText("Detalle de producto de prueba")
         ).toBeTruthy();
 
         expect(
-            screen.queryByText('Encuentra tu próxima fragancia')
+            screen.queryByText("Encuentra tu próxima fragancia")
         ).toBeNull();
     });
-
 });

@@ -1,142 +1,218 @@
+import { screen, fireEvent, waitFor } from "@testing-library/react";
+import { Routes, Route } from "react-router-dom";
 
-import { render, screen, fireEvent } from '@testing-library/react';
-import { MemoryRouter, Routes, Route } from 'react-router-dom';
+import Login from "../../../pages/publicas/Login";
+import { useAuth } from "../../../context/AuthContext.jsx";
 
-import Login from '../../../pages/publicas/Login';
+import {
+    renderConContextos,
+    respuestaJSON,
+    aislarStorage
+} from "../../helpers/renderConContextos.jsx";
 
-import { crearUsuario } from '../../../scripts/storage/usuariosStorage.js';
-import { obtenerSesion } from '../../../scripts/storage/sesionStorage.js';
+function InicioPrueba() {
 
-describe('Login Component', () => {
+    const { usuario } = useAuth();
 
-    let respaldoUsuarios;
-    let respaldoSesion;
+    return (
+        <>
+            <h1>Página de inicio de prueba</h1>
 
-    beforeEach(() => {
-        respaldoUsuarios = localStorage.getItem('bergen_usuarios');
-        respaldoSesion = localStorage.getItem('bergen_sesion');
+            {usuario && (
+                <>
+                    <p>{usuario.correo}</p>
+                    <p>{usuario.rol}</p>
+                </>
+            )}
+        </>
+    );
+}
 
-        localStorage.removeItem('bergen_usuarios');
-        localStorage.removeItem('bergen_sesion');
-    });
+describe("Login Component", () => {
 
-    afterEach(() => {
-        localStorage.removeItem('bergen_usuarios');
-        localStorage.removeItem('bergen_sesion');
+    aislarStorage();
 
-        if (respaldoUsuarios !== null) {
-            localStorage.setItem('bergen_usuarios', respaldoUsuarios);
-        }
-
-        if (respaldoSesion !== null) {
-            localStorage.setItem('bergen_sesion', respaldoSesion);
-        }
-    });
+    const usuarioCliente = {
+        idUsuario: 1,
+        correo: "cliente@bergen.com",
+        rol: "CLIENTE"
+    };
 
     const renderLogin = () => {
-        return render(
-            <MemoryRouter initialEntries={['/login']}>
-                <Routes>
-                    <Route
-                        path="/login"
-                        element={<Login />}
-                    />
 
-                    <Route
-                        path="/"
-                        element={<h1>Página de inicio de prueba</h1>}
-                    />
-                </Routes>
-            </MemoryRouter>
+        let sesion = null;
+
+        return renderConContextos(
+            <Routes>
+                <Route
+                    path="/login"
+                    element={<Login />}
+                />
+
+                <Route
+                    path="/"
+                    element={<InicioPrueba />}
+                />
+            </Routes>,
+            {
+                ruta: "/login",
+
+                responderAPI: ({ ruta, metodo, opciones }) => {
+
+                    if (
+                        metodo === "GET" &&
+                        ruta === "/api/v2/autenticacion/sesion"
+                    ) {
+                        return sesion
+                            ? respuestaJSON(sesion)
+                            : new Response(null, { status: 401 });
+                    }
+
+                    if (
+                        metodo === "GET" &&
+                        ruta === "/api/v2/autenticacion/csrf"
+                    ) {
+                        return respuestaJSON({
+                            token: "csrf-prueba"
+                        });
+                    }
+
+                    if (
+                        metodo === "POST" &&
+                        ruta === "/api/v2/autenticacion/login"
+                    ) {
+
+                        const datos = JSON.parse(opciones.body);
+
+                        if (
+                            datos.correo === usuarioCliente.correo &&
+                            datos.contrasena === "BergenDemo2026" &&
+                            opciones.headers["X-XSRF-TOKEN"] === "csrf-prueba"
+                        ) {
+                            sesion = usuarioCliente;
+
+                            return respuestaJSON(sesion);
+                        }
+
+                        return new Response(null, { status: 401 });
+                    }
+
+                    if (
+                        metodo === "GET" &&
+                        ruta === "/api/v2/carrito"
+                    ) {
+                        return respuestaJSON({
+                            idCarrito: 1,
+                            items: [],
+                            cantidadTotal: 0,
+                            subtotal: 0,
+                            total: 0
+                        });
+                    }
+                }
+            }
         );
     };
 
-    it('renderiza correctamente el formulario de inicio de sesión', () => {
-        renderLogin();
+    it("renderiza correctamente el formulario de inicio de sesión", async () => {
+
+        await renderLogin();
 
         expect(
-            screen.getByText('Bienvenido nuevamente')
+            screen.getByText("Bienvenido nuevamente")
         ).toBeTruthy();
 
         expect(
-            screen.getByLabelText('Correo electrónico')
+            screen.getByLabelText("Correo electrónico")
         ).toBeTruthy();
 
         expect(
-            screen.getByLabelText('Contraseña')
+            screen.getByLabelText("Contraseña")
         ).toBeTruthy();
 
         expect(
-            screen.getByRole('button', { name: 'Ingresar' })
+            screen.getByRole("button", { name: "Ingresar" })
         ).toBeTruthy();
 
         expect(
-            screen.getByText('Tu información está protegida.')
+            screen.getByText("Tu información está protegida.")
         ).toBeTruthy();
     });
 
-    it('permite volver a la página de inicio', () => {
-        renderLogin();
+    it("permite volver a la página de inicio", async () => {
 
-        const enlace = screen.getByRole('link', {
-            name: 'Volver al inicio'
+        await renderLogin();
+
+        const enlace = screen.getByRole("link", {
+            name: "Volver al inicio"
         });
 
-        expect(enlace.getAttribute('href')).toBe('/');
+        expect(enlace.getAttribute("href")).toBe("/");
 
         fireEvent.click(enlace);
 
         expect(
-            screen.getByText('Página de inicio de prueba')
+            await screen.findByText("Página de inicio de prueba")
         ).toBeTruthy();
 
         expect(
-            screen.queryByText('Bienvenido nuevamente')
+            screen.queryByText("Bienvenido nuevamente")
         ).toBeNull();
     });
 
-    it('permite iniciar sesión como cliente y guarda su rol', () => {
+    it("permite iniciar sesión como cliente y guarda su rol", async () => {
 
-        const creado = crearUsuario({
-            rut: '12345678-9',
-            nombre: 'Cliente',
-            apellidos: 'Prueba',
-            correo: 'cliente@bergen.com',
-            contrasena: 'BergenDemo2026',
-            direccion: 'Dirección de prueba'
-        });
-
-        expect(creado).toBe(true);
-
-        renderLogin();
+        await renderLogin();
 
         fireEvent.change(
-            screen.getByLabelText('Correo electrónico'),
+            screen.getByLabelText("Correo electrónico"),
             {
-                target: { value: 'cliente@bergen.com' }
+                target: {
+                    value: "cliente@bergen.com"
+                }
             }
         );
 
         fireEvent.change(
-            screen.getByLabelText('Contraseña'),
+            screen.getByLabelText("Contraseña"),
             {
-                target: { value: 'BergenDemo2026' }
+                target: {
+                    value: "BergenDemo2026"
+                }
             }
         );
 
         fireEvent.click(
-            screen.getByRole('button', { name: 'Ingresar' })
+            screen.getByRole("button", {
+                name: "Ingresar"
+            })
         );
 
-        const sesion = obtenerSesion();
-
-        expect(sesion).not.toBeNull();
-        expect(sesion.correo).toBe('cliente@bergen.com');
-        expect(sesion.rol).toBe('cliente');
+        expect(
+            await screen.findByText("Página de inicio de prueba")
+        ).toBeTruthy();
 
         expect(
-            screen.getByText('Página de inicio de prueba')
+            screen.getByText("cliente@bergen.com")
         ).toBeTruthy();
-    });
 
+        expect(
+            screen.getByText("CLIENTE")
+        ).toBeTruthy();
+
+        await waitFor(() => {
+            expect(window.fetch).toHaveBeenCalledWith(
+                "/api/v2/autenticacion/login",
+                jasmine.objectContaining({
+                    method: "POST",
+                    credentials: "include",
+                    headers: jasmine.objectContaining({
+                        "X-XSRF-TOKEN": "csrf-prueba"
+                    })
+                })
+            );
+        });
+
+        await screen.findByTestId("contextos-listos");
+    });
 });

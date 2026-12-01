@@ -70,7 +70,7 @@ describe('TarjetaProducto Component', () => {
         expect(mockDetalle).toHaveBeenCalledWith(1);
 
         expect(mockAgregar).toHaveBeenCalledTimes(1);
-        expect(mockAgregar).toHaveBeenCalledWith(producto);
+        expect(mockAgregar).toHaveBeenCalledWith(productoEjemplo);
     });
 
 });
